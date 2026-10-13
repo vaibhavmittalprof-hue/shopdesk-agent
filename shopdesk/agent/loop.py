@@ -2,6 +2,7 @@ import json
 import time
 from dataclasses import dataclass, field
 
+from shopdesk.agent.context import SessionState, keep_turns_from_env, prune_tool_results
 from shopdesk.agent.prompts import build_system_prompt
 from shopdesk.llm import MODEL, chat
 from shopdesk.pricing import estimate_cost
@@ -25,6 +26,7 @@ class AgentResult:
     cost_usd: float = 0.0
     run_id: str = ""
     trace_path: str = ""       # where the trace file is ("" if tracing was off)
+    state: SessionState | None = None   # facts recorded so far; pass it back in with the next message
 
 
 def _text_of(response) -> str:
@@ -33,11 +35,19 @@ def _text_of(response) -> str:
 
 
 def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
-              conn=None, verbose=False, tracer=None, max_cost_usd=MAX_COST_USD) -> AgentResult:
+              conn=None, verbose=False, tracer=None, max_cost_usd=MAX_COST_USD,
+              state=None, keep_recent_turns="default") -> AgentResult:
     tracer = tracer or Tracer(enabled=False)         # no tracer given = no trace file
+    if state is None:
+        state = SessionState(customer_id)
+    elif state.customer_id != customer_id:           # memory belongs to ONE customer: never carry it to another
+        raise ValueError("this SessionState belongs to a different customer")
     messages = list(history or [])
     messages.append({"role": "user", "content": user_message})
-    system = build_system_prompt(customer_id)
+    if keep_recent_turns == "default":
+        keep_recent_turns = keep_turns_from_env()
+    messages, pruned = prune_tool_results(messages, keep_recent_turns)     # old tool results become one-line stubs
+    system = build_system_prompt(customer_id, state)
     session = Session(customer_id) if customer_id is not None else None     # set by OUR code, never by the model
 
     run_started = time.time()
@@ -49,13 +59,15 @@ def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
     tracer.event("run_start", model=MODEL, customer_id=customer_id, max_steps=max_steps,
                  max_cost_usd=max_cost_usd, tools=[spec["name"] for spec in TOOL_SPECS],
                  system_prompt=system, user_message=user_message)
+    tracer.event("context", pruned_tool_results=pruned, keep_recent_turns=keep_recent_turns,
+                 messages_sent=len(messages), facts_recorded=len(state.refunds) + len(state.tickets) + len(state.orders))
 
     def finish(text, stop_reason, steps):
         tracer.event("run_end", stop_reason=stop_reason, steps=steps,
                      input_tokens=total_in, output_tokens=total_out, cost_usd=round(total_cost, 6),
                      duration_ms=round((time.time() - run_started) * 1000), final_text=text)
         return AgentResult(text, messages, steps, stop_reason, total_in, total_out, total_cost,
-                           tracer.run_id, str(tracer.path) if tracer.enabled else "")
+                           tracer.run_id, str(tracer.path) if tracer.enabled else "", state)
 
     for step in range(1, max_steps + 1):
         # 0. Too expensive already? Stop BEFORE spending more. (Checked here, not mid-step,
@@ -136,6 +148,7 @@ def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
                     stop_run = True
             else:
                 result = run_tool(block.name, block.input, conn=conn, session=session)
+                state.record(block.name, block.input, result)       # our code remembers what really happened
 
             tracer.event("tool_call", step=step, tool_use_id=block.id, name=block.name,
                          args=block.input, result=result, ok=result["ok"],

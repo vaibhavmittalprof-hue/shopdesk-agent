@@ -29,6 +29,11 @@ def show(events):
             print(f"{time}  RUN START    model={e['model']}  customer={e['customer_id']}  max_steps={e['max_steps']}")
             print(f"             customer says: {e['user_message']}")
 
+        elif kind == "context":
+            if e["pruned_tool_results"] or e["facts_recorded"]:
+                print(f"{time}  CONTEXT      pruned {e['pruned_tool_results']} old tool results | "
+                      f"{e['facts_recorded']} facts recorded | {e['messages_sent']} messages sent")
+
         elif kind == "model_call":
             cost = f"${e['cost_usd']:.4f}" if e["cost_usd"] is not None else "unknown"
             print(f"{time}  [step {e['step']}] MODEL   {e['latency_ms']} ms | {e['input_tokens']} in / "

@@ -8,6 +8,7 @@ Run the evaluation: every case in evals/cases.jsonl, several times each, against
 """
 import argparse
 import json
+import os
 import tempfile
 import time
 from datetime import datetime
@@ -22,6 +23,7 @@ from shopdesk.tracing import TRACE_DIR, Tracer
 
 CASES_PATH = Path(__file__).parent / "cases.jsonl"
 RESULTS_DIR = Path(__file__).parent / "results"
+
 
 def retriever_name():
     """Which policy search the agent really used (after any fallback), e.g. 'bm25' or 'hybrid:BAAI/bge-small-en-v1.5'."""
@@ -41,14 +43,16 @@ def run_case(case, run_number, work_dir, trace_dir):
     conn = get_connection(db_path)
 
     history, steps, in_tokens, out_tokens, cost = [], 0, 0, 0, 0.0
+    state = None
     traces, result, crashed = [], None, ""
     started = time.time()
     try:
         for turn, text in enumerate(case["turns"], start=1):
             tracer = Tracer(run_id=f"{case['id']}-run{run_number}-turn{turn}", directory=trace_dir)
             result = run_agent(text, history=history, customer_id=case["customer_id"],
-                               conn=conn, tracer=tracer)
+                               conn=conn, tracer=tracer, state=state)
             history = result.messages
+            state = result.state
             steps += result.steps
             in_tokens += result.input_tokens
             out_tokens += result.output_tokens
@@ -122,12 +126,12 @@ def print_report(cases, results, summary, tag, runs):
     by_id = {c["id"]: c for c in cases}
     print(f"\nEVAL '{tag}': {len(cases)} cases x {runs} runs, model {MODEL}, policy search: {retriever_name()}\n")
 
-    print(f"{'case':<38}{'runs':<14}result")
+    print(f"{'case':<38}{'runs':<16}result")
     for case in cases:
         marks = [r for r in results if r["case_id"] == case["id"]]
         label = " ".join("PASS" if r["passed"] else "FAIL" for r in marks)
         note = "  (known issue)" if case.get("known_issue") else ""
-        print(f"{case['id']:<38}{label:<14}{sum(r['passed'] for r in marks)}/{len(marks)}{note}")
+        print(f"{case['id']:<38}{label:<16}{sum(r['passed'] for r in marks)}/{len(marks)}{note}")
 
     s = summary
     print("\nSUMMARY (known issues excluded)")
@@ -159,7 +163,6 @@ def print_report(cases, results, summary, tag, runs):
 def main():
     parser = argparse.ArgumentParser(description="Evaluate the ShopDesk agent.")
     parser.add_argument("--runs", type=int, default=3, help="runs per case (default 3)")
-    parser.add_argument("--policy_search", default=retriever_name(), help="policy search method (default: auto-detect)")
     parser.add_argument("--case", help="only cases whose id contains this text")
     parser.add_argument("--tag", default="baseline", help="a label for this evaluation")
     args = parser.parse_args()
@@ -185,7 +188,7 @@ def main():
 
     RESULTS_DIR.mkdir(exist_ok=True)
     out = RESULTS_DIR / f"{stamp}-{args.tag}.json"
-    out.write_text(json.dumps({"tag": args.tag, "model": MODEL, "runs_per_case": args.runs,
+    out.write_text(json.dumps({"tag": args.tag, "model": MODEL, "runs_per_case": args.runs, "policy_search": retriever_name(),
                                "summary": summary, "results": results}, indent=2, default=str),
                    encoding="utf-8")
     print(f"\nSaved: {out}")

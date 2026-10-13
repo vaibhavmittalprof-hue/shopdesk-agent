@@ -1,4 +1,4 @@
-def build_system_prompt(customer_id=None) -> str:
+def build_system_prompt(customer_id=None, state=None) -> str:
     lines = [
         "You are ShopDesk's customer-support assistant for an online shop.",
         "",
@@ -29,6 +29,8 @@ def build_system_prompt(customer_id=None) -> str:
         "- issue_refund needs an idempotency_key. Make a unique one like "
         "'refund-<order_id>-<6 random characters>'. If you must retry the SAME refund after "
         "an error, reuse the SAME key. Use a new key only for a different refund.",
+        "- If the recorded facts (at the end of these instructions) list a refund as already issued, never issue "
+        "it again; tell the customer it was already issued.",
         "- If issue_refund returns APPROVAL_REQUIRED, call escalate_to_human with reason "
         "REFUND_NEEDS_APPROVAL. Do not try other amounts to get around the limit.",
         "- If a customer says an item arrived defective or damaged, call escalate_to_human "
@@ -51,4 +53,6 @@ def build_system_prompt(customer_id=None) -> str:
     else:
         lines += ["", "No customer is signed in, so you cannot look up orders or create tickets. You can still answer "
                       "policy questions."]
+    if state is not None and not state.is_empty():
+        lines += ["", state.render()]
     return "\n".join(lines)

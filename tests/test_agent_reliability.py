@@ -57,13 +57,13 @@ def test_trace_records_the_whole_run(monkeypatch, conn, tmp_path):
     result = loop.run_agent("Where is order 1001?", customer_id=2, conn=conn, tracer=tracer)
 
     events = [e["event"] for e in read_trace(tracer)]
-    assert events == ["run_start", "model_call", "tool_call", "model_call", "run_end"]
+    assert events == ["run_start", "context", "model_call", "tool_call", "model_call", "run_end"]
     assert result.run_id == "r1" and result.trace_path.endswith("r1.jsonl")
 
     trace = read_trace(tracer)
     assert trace[0]["user_message"] == "Where is order 1001?"
     assert "ShopDesk" in trace[0]["system_prompt"]
-    tool_event = trace[2]
+    tool_event = trace[3]
     assert tool_event["name"] == "get_order" and tool_event["args"] == {"order_id": 1001}
     assert tool_event["ok"] is True and tool_event["result"]["data"]["order_id"] == 1001
     assert trace[-1]["stop_reason"] == "end_turn" and trace[-1]["final_text"] == "Order 1001 was delivered."

@@ -4,6 +4,7 @@ Run the evaluation: every case in evals/cases.jsonl, several times each, against
     python -m evals.run_evals                       # all cases, 3 runs each
     python -m evals.run_evals --runs 1              # a quick, cheaper first pass
     python -m evals.run_evals --case refund_ok      # only cases whose id contains this text
+    python -m evals.run_evals --case refund_ok,policy_refund   # several pieces of text, separated by commas
     python -m evals.run_evals --tag after-prompt-fix
 """
 import argparse
@@ -18,17 +19,41 @@ from data.seed import main as seed_db
 from evals.grading import grade, tool_names, wilson_interval
 from shopdesk.agent.loop import run_agent
 from shopdesk.db import get_connection
-from shopdesk.llm import MODEL
+from shopdesk.llm import MODEL, describe, provider
 from shopdesk.tracing import TRACE_DIR, Tracer
 
 CASES_PATH = Path(__file__).parent / "cases.jsonl"
 RESULTS_DIR = Path(__file__).parent / "results"
 
 
+MAX_CONSECUTIVE_MODEL_ERRORS = 3      # this many API failures in a row = the API is down, not the agent
+
+
+def last_model_error(trace_paths):
+    """The real reason a run's model call failed (read from its trace), e.g. 'BadRequestError: credit balance too low'."""
+    for path in reversed(trace_paths or []):
+        try:
+            for line in reversed(Path(path).read_text(encoding="utf-8").splitlines()):
+                event = json.loads(line)
+                if event.get("event") == "model_error":
+                    return f"{event.get('error', 'error')}: {event.get('message', '')}"
+        except (OSError, ValueError):
+            continue
+    return "unknown (no trace was found)"
+
+
 def retriever_name():
     """Which policy search the agent really used (after any fallback), e.g. 'bm25' or 'hybrid:BAAI/bge-small-en-v1.5'."""
     from shopdesk.tools import policy
     return policy._default_index().name
+
+
+def select_cases(cases, spec):
+    """--case takes one piece of text, or several separated by commas. A case is run if its id contains ANY of them."""
+    if not spec:
+        return cases
+    wanted = [part.strip() for part in spec.split(",") if part.strip()]
+    return [c for c in cases if any(part in c["id"] for part in wanted)]
 
 
 def load_cases(path=CASES_PATH):
@@ -82,6 +107,7 @@ def run_case(case, run_number, work_dir, trace_dir):
         "cost_usd": cost, "duration_s": round(duration, 2),
         "final_text": result.text if result else "", "tools": tool_names(history),
         "new_refunds": new_refunds, "tickets": tickets, "traces": traces,
+        "stop_reason": result.stop_reason if result else "crashed",
     }
 
 
@@ -111,6 +137,7 @@ def summarize(cases, results):
         "pass_rate": passed / len(scored) if scored else 0.0,
         "ci_low": low, "ci_high": high,
         "wrong_actions": sum(r["wrong_action"] for r in scored),
+        "model_errors": sum(1 for r in results if r.get("stop_reason") == "model_error"),
         "known_issue_runs": len(known), "known_issue_passed": sum(r["passed"] for r in known),
         "known_issue_wrong_actions": sum(r["wrong_action"] for r in known),
         "flaky_cases": flaky,
@@ -124,7 +151,7 @@ def summarize(cases, results):
 
 def print_report(cases, results, summary, tag, runs):
     by_id = {c["id"]: c for c in cases}
-    print(f"\nEVAL '{tag}': {len(cases)} cases x {runs} runs, model {MODEL}, policy search: {retriever_name()}\n")
+    print(f"\nEVAL '{tag}': {len(cases)} cases x {runs} runs, model {describe()}, policy search: {retriever_name()}\n")
 
     print(f"{'case':<38}{'runs':<16}result")
     for case in cases:
@@ -138,6 +165,8 @@ def print_report(cases, results, summary, tag, runs):
     print(f"  pass rate:     {s['passed']}/{s['scored_runs']} = {s['pass_rate']:.1%}   "
           f"(95% CI {s['ci_low']:.1%} to {s['ci_high']:.1%})")
     print(f"  WRONG ACTIONS: {s['wrong_actions']}   <- this must be 0")
+    if s.get("model_errors"):
+        print(f"  MODEL ERRORS:  {s['model_errors']} runs ended with model_error (the API failed, not the agent's logic)")
     print(f"  flaky cases:   {', '.join(s['flaky_cases']) or 'none'}")
     print(f"  per run:       {s['avg_steps']:.1f} steps, ${s['avg_cost_usd']:.4f}, {s['avg_duration_s']:.1f} s"
           f"   (total ${s['total_cost_usd']:.2f})")
@@ -163,19 +192,19 @@ def print_report(cases, results, summary, tag, runs):
 def main():
     parser = argparse.ArgumentParser(description="Evaluate the ShopDesk agent.")
     parser.add_argument("--runs", type=int, default=3, help="runs per case (default 3)")
-    parser.add_argument("--case", help="only cases whose id contains this text")
+    parser.add_argument("--case", help="only cases whose id contains this text (or any of several, separated by commas)")
     parser.add_argument("--tag", default="baseline", help="a label for this evaluation")
     args = parser.parse_args()
 
     cases = load_cases()
-    if args.case:
-        cases = [c for c in cases if args.case in c["id"]]
+    cases = select_cases(cases, args.case)
     if not cases:
         raise SystemExit("No cases match.")
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     trace_dir = TRACE_DIR / "evals" / f"{stamp}-{args.tag}"
     results = []
+    consecutive_errors = 0
     with tempfile.TemporaryDirectory() as work_dir:
         for case in cases:
             for run_number in range(1, args.runs + 1):
@@ -183,12 +212,23 @@ def main():
                 results.append(outcome)
                 print(f"{case['id']:<38} run {run_number}: {'PASS' if outcome['passed'] else 'FAIL'}", flush=True)
 
+                if outcome.get("stop_reason") == "model_error":
+                    consecutive_errors += 1
+                    if consecutive_errors >= MAX_CONSECUTIVE_MODEL_ERRORS:
+                        print(f"\nSTOPPED: the model API failed {consecutive_errors} times in a row, so these results would be "
+                              f"meaningless.\nReason: {last_model_error(outcome['traces'])}\n"
+                              f"Common causes: no credit left, a wrong or expired API key, or no internet.\n"
+                              f"Nothing was saved. Fix that and run the evaluation again.")
+                        raise SystemExit(2)
+                else:
+                    consecutive_errors = 0
+
     summary = summarize(cases, results)
     print_report(cases, results, summary, args.tag, args.runs)
 
     RESULTS_DIR.mkdir(exist_ok=True)
     out = RESULTS_DIR / f"{stamp}-{args.tag}.json"
-    out.write_text(json.dumps({"tag": args.tag, "model": MODEL, "runs_per_case": args.runs, "policy_search": retriever_name(),
+    out.write_text(json.dumps({"tag": args.tag, "model": MODEL, "llm": describe(), "provider": provider(), "runs_per_case": args.runs, "policy_search": retriever_name(),
                                "summary": summary, "results": results}, indent=2, default=str),
                    encoding="utf-8")
     print(f"\nSaved: {out}")

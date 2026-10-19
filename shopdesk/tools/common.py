@@ -63,6 +63,7 @@ class Session:
     by the agent loop. The model never sees it as an argument, so it can neither supply nor change it.
     """
     customer_id: int
+    request_id: str = ""        # one per customer message, made by the agent loop; refund keys are built from it
 
 
 def visible_to(session, owner_id) -> bool:

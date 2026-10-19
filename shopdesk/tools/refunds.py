@@ -139,12 +139,23 @@ class IssueRefundArgs(BaseModel):
         ..., min_length=3, max_length=200,
         description="Short reason for the refund, in the customer's words.",
     )
-    idempotency_key: str = Field(
-        ..., min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$",
-        description="A unique key for THIS refund request, for example refund-1001-a7f3c2. "
-                    "If a call fails or times out and you retry the SAME refund, reuse the SAME "
-                    "key. Use a NEW key only for a genuinely new refund.",
-    )
+
+
+class _IssueRefundInternal(IssueRefundArgs):
+    """
+    What CODE may pass when it calls the tool directly (tests, scripts): its own idempotency key.
+    The model never sees this field and cannot set it: the registry removes it from the model's arguments,
+    and when it is missing the key is made from the request id (see refund_key).
+    """
+    idempotency_key: str | None = Field(None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+def refund_key(session, order_id: int, amount_cents: int) -> str:
+    """
+    The idempotency key, made by CODE. The same customer message, order and amount always give the same key
+    (so a retry is safe), and a new customer message gives a new one (so a new request is a new refund).
+    """
+    return f"req-{session.request_id}-{order_id}-{amount_cents}"
 
 
 ISSUE_REFUND_SPEC = {
@@ -180,7 +191,7 @@ def _refund_payload(db, row, already_processed: bool) -> dict:
     }
 
 
-def _issue(db, args, now, session=None) -> dict:
+def _issue(db, args, now, session=None, key=None) -> dict:
     # ---- 0. Is this the signed-in customer's order? (checked FIRST: before anything about the order is revealed) ----
     owner = db.execute("SELECT customer_id FROM orders WHERE id = ?", (args.order_id,)).fetchone()
     if owner is None or not visible_to(session, owner["customer_id"]):
@@ -190,7 +201,7 @@ def _issue(db, args, now, session=None) -> dict:
     existing = db.execute(
         "SELECT id, order_id, amount_cents, reason, created_at, idempotency_key "
         "FROM refunds WHERE idempotency_key = ?",
-        (args.idempotency_key,),
+        (key,),
     ).fetchone()
     if existing is not None:
         if existing["order_id"] == args.order_id and existing["amount_cents"] == args.amount_cents:
@@ -198,7 +209,7 @@ def _issue(db, args, now, session=None) -> dict:
         return err(
             "IDEMPOTENCY_KEY_REUSED",
             "This idempotency_key was already used for a different refund.",
-            "Use a new, unique idempotency_key for a new refund. Never reuse a key for a different refund.",
+            "Do not retry. Tell the customer the refund could not be completed and offer a human agent.",
         )
 
     # ---- 2. Is this refund allowed by the policy? ----
@@ -239,7 +250,7 @@ def _issue(db, args, now, session=None) -> dict:
         "INSERT INTO refunds (order_id, amount_cents, reason, created_at, idempotency_key) "
         "VALUES (?, ?, ?, ?, ?)",
         (args.order_id, args.amount_cents, args.reason,
-         now.isoformat(timespec="seconds"), args.idempotency_key),
+         now.isoformat(timespec="seconds"), key),
     )
     row = db.execute(
         "SELECT id, order_id, amount_cents, reason, created_at, idempotency_key "
@@ -250,17 +261,24 @@ def _issue(db, args, now, session=None) -> dict:
 
 
 def issue_refund(raw_args: dict, conn=None, now=None, session=None) -> dict:
-    args, error = parse_args(IssueRefundArgs, raw_args)
+    args, error = parse_args(_IssueRefundInternal, raw_args)
     if error:
         return error
     now = now or current_time()
+
+    key = args.idempotency_key
+    if key is None:
+        if session is None or not session.request_id:
+            return err("INVALID_INPUT", "No idempotency key and no request id, so this refund cannot be made safely.",
+                       "This is a system problem, not the customer's. Do not retry; offer a human agent.")
+        key = refund_key(session, args.order_id, args.amount_cents)
 
     with use_connection(conn) as db:
         # Lock the database for writing, so "check, then insert" cannot be interleaved
         # with another refund. Assumes no transaction is already open on this connection.
         db.execute("BEGIN IMMEDIATE")
         try:
-            result = _issue(db, args, now, session)
+            result = _issue(db, args, now, session, key)
         except Exception:
             db.rollback()
             raise

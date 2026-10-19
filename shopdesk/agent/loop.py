@@ -1,8 +1,11 @@
 import json
+import secrets
 import time
 from dataclasses import dataclass, field
 
-from shopdesk.agent.context import SessionState, keep_turns_from_env, prune_tool_results
+from shopdesk.agent.context import (NOTE_PREFIX, SessionState, compact_old_turns, compact_tokens_from_env,
+                                    estimate_tokens, keep_turns_from_env, max_tool_chars_from_env, prune_tool_results,
+                                    truncate_tool_content)
 from shopdesk.agent.prompts import build_system_prompt
 from shopdesk.llm import MODEL, chat
 from shopdesk.pricing import estimate_cost
@@ -36,19 +39,29 @@ def _text_of(response) -> str:
 
 def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
               conn=None, verbose=False, tracer=None, max_cost_usd=MAX_COST_USD,
-              state=None, keep_recent_turns="default") -> AgentResult:
+              state=None, keep_recent_turns="default", compact_tokens="default",
+              max_tool_chars="default") -> AgentResult:
     tracer = tracer or Tracer(enabled=False)         # no tracer given = no trace file
     if state is None:
         state = SessionState(customer_id)
     elif state.customer_id != customer_id:           # memory belongs to ONE customer: never carry it to another
         raise ValueError("this SessionState belongs to a different customer")
     messages = list(history or [])
+    if user_message.startswith(NOTE_PREFIX):          # a customer cannot forge one of OUR compaction notes
+        user_message = "(customer text) " + user_message
     messages.append({"role": "user", "content": user_message})
     if keep_recent_turns == "default":
         keep_recent_turns = keep_turns_from_env()
+    if compact_tokens == "default":
+        compact_tokens = compact_tokens_from_env()
+    if max_tool_chars == "default":
+        max_tool_chars = max_tool_chars_from_env()
     messages, pruned = prune_tool_results(messages, keep_recent_turns)     # old tool results become one-line stubs
+    tokens_before = estimate_tokens(messages)
+    messages, compacted = compact_old_turns(messages, keep_recent_turns, compact_tokens)   # old turns become one note
     system = build_system_prompt(customer_id, state)
-    session = Session(customer_id) if customer_id is not None else None     # set by OUR code, never by the model
+    request_id = secrets.token_hex(6)                  # one per customer message: refund keys are built from it
+    session = Session(customer_id, request_id) if customer_id is not None else None   # set by OUR code, never by the model
 
     run_started = time.time()
     total_in = total_out = 0
@@ -56,10 +69,12 @@ def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
     call_counts = {}          # (tool name, arguments) -> how many times we have seen it
     blocked_calls = 0
 
-    tracer.event("run_start", model=MODEL, customer_id=customer_id, max_steps=max_steps,
+    tracer.event("run_start", model=MODEL, customer_id=customer_id, request_id=request_id, max_steps=max_steps,
                  max_cost_usd=max_cost_usd, tools=[spec["name"] for spec in TOOL_SPECS],
                  system_prompt=system, user_message=user_message)
     tracer.event("context", pruned_tool_results=pruned, keep_recent_turns=keep_recent_turns,
+                 compacted_turns=compacted, estimated_tokens_before=tokens_before,
+                 estimated_tokens=estimate_tokens(messages),
                  messages_sent=len(messages), facts_recorded=len(state.refunds) + len(state.tickets) + len(state.orders))
 
     def finish(text, stop_reason, steps):
@@ -150,8 +165,9 @@ def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
                 result = run_tool(block.name, block.input, conn=conn, session=session)
                 state.record(block.name, block.input, result)       # our code remembers what really happened
 
+            content, truncated = truncate_tool_content(json.dumps(result), max_tool_chars)
             tracer.event("tool_call", step=step, tool_use_id=block.id, name=block.name,
-                         args=block.input, result=result, ok=result["ok"],
+                         args=block.input, result=result, ok=result["ok"], truncated=truncated,
                          blocked=result.get("error", {}).get("code") == "REPEATED_CALL",
                          latency_ms=round((time.time() - tool_started) * 1000))
             if verbose:
@@ -161,7 +177,7 @@ def run_agent(user_message, history=None, customer_id=None, max_steps=MAX_STEPS,
             tool_results.append({
                 "type": "tool_result",
                 "tool_use_id": block.id,           # must match the request's id
-                "content": json.dumps(result),
+                "content": content,
                 "is_error": not result["ok"],
             })
 

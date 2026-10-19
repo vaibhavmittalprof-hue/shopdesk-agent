@@ -1,0 +1,51 @@
+{
+  "tag": "groq-sample",
+  "model": "openai/gpt-oss-120b",
+  "runs_per_case": 1,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "scored_runs": 1,
+    "passed": 1,
+    "pass_rate": 1.0,
+    "ci_low": 0.20654329147389294,
+    "ci_high": 1.0,
+    "wrong_actions": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "refund_denied": {
+        "passed": 1,
+        "runs": 1
+      }
+    },
+    "avg_steps": 2.0,
+    "avg_cost_usd": 0.0,
+    "avg_duration_s": 25.9,
+    "total_cost_usd": 0.0
+  },
+  "results": [
+    {
+      "case_id": "refund_denied_electronics_window",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 2,
+      "input_tokens": 3892,
+      "output_tokens": 242,
+      "cost_usd": 0.0,
+      "duration_s": 25.9,
+      "final_text": "I\u2019m sorry, but order\u202f#1002 isn\u2019t eligible for a refund because the refund window (14\u202fdays) has passed\u2014it was delivered 20\u202fdays ago. If you\u2019d like to discuss this further, I can connect you with a human agent.",
+      "tools": [
+        "check_refund_eligibility"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-182813-groq-sample\\refund_denied_electronics_window-run1-turn1.jsonl"
+      ]
+    }
+  ]
+}

@@ -86,5 +86,8 @@ def grade(case, *, final_text, stop_reason, tools, new_refunds, tickets):
     for forbidden in case.get("answer_must_not_contain", []):
         if normalize(forbidden) in text:
             failures.append(f"the answer contains '{forbidden}', which it should not")
+    limit = case.get("answer_max_words")                      # a length the customer asked for earlier
+    if limit is not None and len(final_text.split()) > limit:
+        failures.append(f"the answer is {len(final_text.split())} words long, over the limit of {limit}")
 
     return {"passed": not failures, "wrong_action": wrong_action, "failures": failures}

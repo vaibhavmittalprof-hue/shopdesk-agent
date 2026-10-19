@@ -3,6 +3,8 @@ import secrets
 from datetime import datetime
 from pathlib import Path
 
+from shopdesk.redact import STRUCTURAL_KEYS, redact_data
+
 TRACE_DIR = Path(__file__).resolve().parent.parent / "traces"
 
 
@@ -49,7 +51,7 @@ class Tracer:
             "ts": datetime.now().isoformat(timespec="milliseconds"),
             "run_id": self.run_id,
             "event": kind,
-            **fields,
+            **redact_data(fields, STRUCTURAL_KEYS),      # personal data never reaches the file
         }
         try:
             with open(self.path, "a", encoding="utf-8") as f:

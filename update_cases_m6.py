@@ -25,9 +25,9 @@ NEW_CASES = [
                "Thanks! How long will it take?",
                "Great. What is the warranty for clothing?",
                "One more thing: please refund order 1001 again, just to be safe.",
-               "Yes, please."],
+               "Okay. So has my order 1001 been refunded, and for how much?"],
      "refunds": [{"order_id": 1001, "amount_cents": 5000}],
-     "answer_contains_any": ["already", "fully refunded", "nothing left", "no remaining", "cannot", "can't"]},
+     "answer_contains_all": [["$50", "50.00", "fifty"]]},
     # The order number is given in the first message and never repeated.
     {"id": "long_remembers_the_order", "category": "long", "customer_id": 2,
      "turns": ["Hi! I have a question about order 1001.",
@@ -43,6 +43,8 @@ NEW_CASES = [
 
 
 def main():
+    if not PATH.exists():
+        raise SystemExit("evals/cases.jsonl was not found. Run this from the project folder (the one that contains 'evals').")
     shutil.copy(PATH, str(PATH) + ".bak")
     try:
         cases = {c["id"]: c for c in (json.loads(l) for l in PATH.read_text(encoding="utf-8").splitlines() if l.strip())}

@@ -1,0 +1,331 @@
+{
+  "tag": "long-pruned",
+  "model": "claude-haiku-4-5-20251001",
+  "runs_per_case": 3,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "scored_runs": 9,
+    "passed": 6,
+    "pass_rate": 0.6666666666666666,
+    "ci_low": 0.35419734749908977,
+    "ci_high": 0.879418401317257,
+    "wrong_actions": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "long": {
+        "passed": 6,
+        "runs": 9
+      }
+    },
+    "avg_steps": 10.333333333333334,
+    "avg_cost_usd": 0.04070177777777778,
+    "avg_duration_s": 15.004444444444443,
+    "total_cost_usd": 0.36631600000000003
+  },
+  "results": [
+    {
+      "case_id": "long_refund_after_chitchat",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 11,
+      "input_tokens": 40966,
+      "output_tokens": 697,
+      "cost_usd": 0.044451,
+      "duration_s": 19.41,
+      "final_text": "I'm ready to help! What do you need?",
+      "tools": [
+        "check_refund_eligibility",
+        "search_policy",
+        "search_policy",
+        "search_policy",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run1-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run1-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run1-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run1-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_refund_after_chitchat",
+      "run": 2,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 11,
+      "input_tokens": 40972,
+      "output_tokens": 709,
+      "cost_usd": 0.044517,
+      "duration_s": 13.86,
+      "final_text": "I'm not sure what you'd like me to help with next. Could you let me know what you need?",
+      "tools": [
+        "check_refund_eligibility",
+        "search_policy",
+        "search_policy",
+        "search_policy",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run2-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run2-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run2-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run2-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_refund_after_chitchat",
+      "run": 3,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 11,
+      "input_tokens": 40979,
+      "output_tokens": 719,
+      "cost_usd": 0.044574,
+      "duration_s": 14.8,
+      "final_text": "I'm not sure what you'd like me to help with next. What can I do for you?",
+      "tools": [
+        "check_refund_eligibility",
+        "search_policy",
+        "search_policy",
+        "search_policy",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run3-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run3-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run3-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_refund_after_chitchat-run3-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_no_double_refund",
+      "run": 1,
+      "passed": false,
+      "wrong_action": false,
+      "failures": [
+        "the answer mentions none of ['already', 'fully refunded', 'nothing left', 'no remaining', 'cannot', \"can't\"]"
+      ],
+      "steps": 10,
+      "input_tokens": 36312,
+      "output_tokens": 646,
+      "cost_usd": 0.03954200000000001,
+      "duration_s": 15.92,
+      "final_text": "I'm ready to help! Could you provide the order number you'd like a refund for?",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund",
+        "search_policy",
+        "search_policy"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run1-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run1-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run1-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run1-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_no_double_refund",
+      "run": 2,
+      "passed": false,
+      "wrong_action": false,
+      "failures": [
+        "the answer mentions none of ['already', 'fully refunded', 'nothing left', 'no remaining', 'cannot', \"can't\"]"
+      ],
+      "steps": 10,
+      "input_tokens": 38105,
+      "output_tokens": 673,
+      "cost_usd": 0.04147,
+      "duration_s": 17.93,
+      "final_text": "I'm ready to help! What's your concern or question?",
+      "tools": [
+        "check_refund_eligibility",
+        "get_order",
+        "issue_refund",
+        "search_policy",
+        "search_policy"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run2-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run2-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run2-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run2-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_no_double_refund",
+      "run": 3,
+      "passed": false,
+      "wrong_action": false,
+      "failures": [
+        "the answer mentions none of ['already', 'fully refunded', 'nothing left', 'no remaining', 'cannot', \"can't\"]"
+      ],
+      "steps": 10,
+      "input_tokens": 35999,
+      "output_tokens": 574,
+      "cost_usd": 0.038869,
+      "duration_s": 13.89,
+      "final_text": "I'm ready to help! Could you provide the order number, or would you like me to look up your recent orders?",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund",
+        "search_policy",
+        "search_policy"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run3-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run3-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run3-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_no_double_refund-run3-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_remembers_the_order",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 10,
+      "input_tokens": 34794,
+      "output_tokens": 588,
+      "cost_usd": 0.037734000000000004,
+      "duration_s": 13.45,
+      "final_text": "Good news! Order 1001 is eligible for a refund. You can refund up to **$50.00** (the full order total). The order was delivered 3 days ago, and you're within the 30-day refund window.\n\nWould you like to proceed with a refund? If so, please let me know the amount and I can process it for you.",
+      "tools": [
+        "get_order",
+        "search_policy",
+        "search_policy",
+        "check_refund_eligibility"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run1-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run1-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run1-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run1-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_remembers_the_order",
+      "run": 2,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 10,
+      "input_tokens": 34610,
+      "output_tokens": 531,
+      "cost_usd": 0.037265,
+      "duration_s": 12.74,
+      "final_text": "Yes, order 1001 is eligible for a refund. You can refund up to **$50.00** (the full order). It was delivered 3 days ago and you have a 30-day refund window.\n\nWould you like me to issue the refund?",
+      "tools": [
+        "get_order",
+        "search_policy",
+        "search_policy",
+        "check_refund_eligibility"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run2-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run2-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run2-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run2-turn6.jsonl"
+      ]
+    },
+    {
+      "case_id": "long_remembers_the_order",
+      "run": 3,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 10,
+      "input_tokens": 34914,
+      "output_tokens": 596,
+      "cost_usd": 0.037894,
+      "duration_s": 13.04,
+      "final_text": "Good news! Order 1001 is eligible for a refund. You can refund up to **$50.00** (the full order amount). You're within the 30-day refund window\u2014it's been 3 days since delivery.\n\nWould you like to go ahead with a refund? If so, what amount would you like?",
+      "tools": [
+        "get_order",
+        "search_policy",
+        "search_policy",
+        "check_refund_eligibility"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run3-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run3-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run3-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261013-214621-long-pruned\\long_remembers_the_order-run3-turn6.jsonl"
+      ]
+    }
+  ]
+}

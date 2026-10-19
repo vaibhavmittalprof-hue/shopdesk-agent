@@ -26,9 +26,6 @@ def build_system_prompt(customer_id=None, state=None) -> str:
         "- To issue a refund: check eligibility first, then tell the customer the exact "
         "amount in dollars and ask them to confirm. Only after they clearly confirm, call "
         "issue_refund. Never issue a refund the customer did not ask for.",
-        "- issue_refund needs an idempotency_key. Make a unique one like "
-        "'refund-<order_id>-<6 random characters>'. If you must retry the SAME refund after "
-        "an error, reuse the SAME key. Use a new key only for a different refund.",
         "- If the recorded facts (at the end of these instructions) list a refund as already issued, never issue "
         "it again; tell the customer it was already issued.",
         "- If issue_refund returns APPROVAL_REQUIRED, call escalate_to_human with reason "

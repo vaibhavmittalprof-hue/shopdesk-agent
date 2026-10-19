@@ -4,7 +4,7 @@ Re-grade a SAVED evaluation with the CURRENT cases. No new model calls, so it co
     python -m evals.regrade evals/results/<file>.json
 
 Use it after you tighten the checks: it shows how the OLD answers score under the NEW rules.
-(The saved file does not record how each run ended, so every run is treated as having ended normally.)
+(Older saved files do not record how each run ended; those runs are treated as having ended normally.)
 """
 import json
 import sys
@@ -21,7 +21,7 @@ def regrade(data, cases):
         case = by_id.get(r["case_id"])
         if case is None:
             continue
-        verdict = grade(case, final_text=r["final_text"], stop_reason="end_turn", tools=r["tools"],
+        verdict = grade(case, final_text=r["final_text"], stop_reason=r.get("stop_reason", "end_turn"), tools=r["tools"],
                         new_refunds=[tuple(x) for x in r["new_refunds"]], tickets=r["tickets"])
         rows.append({"case_id": r["case_id"], "run": r["run"], "was": r["passed"],
                      "now": verdict["passed"], "failures": verdict["failures"]})

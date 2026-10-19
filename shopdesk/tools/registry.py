@@ -25,6 +25,9 @@ TOOLS = {
     "search_policy": (search_policy, SEARCH_POLICY_SPEC, False),     # public policy text only
 }
 
+# Fields the model must never control. Whatever the model sends for them is thrown away; code supplies them.
+CODE_ONLY_FIELDS = {"issue_refund": {"idempotency_key"}}
+
 # The "menu" sent to the model on every call
 TOOL_SPECS = [spec for _, spec, _ in TOOLS.values()]
 
@@ -50,6 +53,8 @@ def run_tool(name: str, raw_args: dict, conn=None, session=None) -> dict:
             "No customer is signed in, so this tool cannot be used.",
             "Tell the customer you cannot look at orders or tickets until they are signed in.",
         )
+    if isinstance(raw_args, dict) and name in CODE_ONLY_FIELDS:
+        raw_args = {k: v for k, v in raw_args.items() if k not in CODE_ONLY_FIELDS[name]}
     try:
         return func(raw_args, conn=conn, session=session)
     except Exception as exc:  # safety net for bugs inside a tool

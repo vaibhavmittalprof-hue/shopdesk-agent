@@ -13,6 +13,8 @@ REFUND_CASES = ["refund_ok_clothing", "refund_ok_partial_remaining", "refund_ok_
 
 
 def main():
+    if not PATH.exists():
+        raise SystemExit("evals/cases.jsonl was not found. Run this from the project folder (the one that contains 'evals').")
     shutil.copy(PATH, str(PATH) + ".bak")
     try:
         cases = [json.loads(line) for line in PATH.read_text(encoding="utf-8").splitlines() if line.strip()]

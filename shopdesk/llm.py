@@ -12,8 +12,31 @@ load_dotenv()
 # logic (which logs every retry) is the only one. timeout: give up on a call after 60 seconds.
 client = anthropic.Anthropic(max_retries=0, timeout=60.0)
 
-# Which model to use. Falls back to Haiku if LLM_MODEL isn't set.
-MODEL = os.getenv("LLM_MODEL", "claude-haiku-4-5-20251001")
+PROVIDERS = ("anthropic", "openai_compat")
+DEFAULT_MODELS = {"anthropic": "claude-haiku-4-5-20251001", "openai_compat": "qwen3:8b"}
+
+
+def provider() -> str:
+    """
+    Which kind of model server we talk to, read fresh from LLM_PROVIDER every time:
+      anthropic      (the default) Claude, through the Anthropic API
+      openai_compat  any server that speaks the OpenAI chat format: Ollama, LM Studio, vLLM, Groq, OpenRouter ...
+    """
+    name = os.getenv("LLM_PROVIDER", "anthropic").strip().lower()
+    if name not in PROVIDERS:
+        raise ValueError(f"LLM_PROVIDER must be one of {PROVIDERS}, not '{name}'")
+    return name
+
+
+# Which model to use. Falls back to a sensible default for the chosen provider if LLM_MODEL isn't set.
+MODEL = os.getenv("LLM_MODEL") or DEFAULT_MODELS[provider()]
+
+
+def describe() -> str:
+    """One line saying which model the agent is using, for reports."""
+    if provider() == "openai_compat":
+        return f"{MODEL} via {os.getenv('LLM_BASE_URL', 'http://localhost:11434/v1')}"
+    return MODEL
 
 
 def is_retryable(exc) -> bool:
@@ -29,6 +52,11 @@ def is_retryable(exc) -> bool:
 
 def chat(messages, tools=None, system=None, max_tokens=1024, on_retry=None):
     """Send a conversation to the model and return the raw response, retrying temporary errors."""
+    if provider() == "openai_compat":
+        from shopdesk.llm_openai import chat_openai_compat
+        return chat_openai_compat(messages, tools=tools, system=system, max_tokens=max_tokens,
+                                  on_retry=on_retry, model=MODEL)
+
     kwargs = {
         "model": MODEL,
         "max_tokens": max_tokens,

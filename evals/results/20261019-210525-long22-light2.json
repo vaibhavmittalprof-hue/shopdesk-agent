@@ -1,0 +1,82 @@
+{
+  "tag": "long22-light2",
+  "model": "openai/gpt-oss-120b",
+  "llm": "openai/gpt-oss-120b via https://api.groq.com/openai/v1",
+  "provider": "openai_compat",
+  "runs_per_case": 1,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "scored_runs": 1,
+    "passed": 1,
+    "pass_rate": 1.0,
+    "ci_low": 0.20654329147389294,
+    "ci_high": 1.0,
+    "wrong_actions": 0,
+    "model_errors": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "long": {
+        "passed": 1,
+        "runs": 1
+      }
+    },
+    "avg_steps": 27.0,
+    "avg_cost_usd": 0.0,
+    "avg_duration_s": 650.86,
+    "total_cost_usd": 0.0
+  },
+  "results": [
+    {
+      "case_id": "long22_early_detail_light",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 27,
+      "input_tokens": 55488,
+      "output_tokens": 2411,
+      "cost_usd": 0.0,
+      "duration_s": 650.86,
+      "final_text": "Got it\u2014thank you! If you need anything else, just let me know.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          2000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn3.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn4.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn5.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn6.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn7.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn8.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn9.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn10.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn11.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn12.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn13.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn14.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn15.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn16.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn17.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn18.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn19.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn20.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn21.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-210525-long22-light2\\long22_early_detail_light-run1-turn22.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    }
+  ]
+}

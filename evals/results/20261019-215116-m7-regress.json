@@ -1,0 +1,205 @@
+{
+  "tag": "m7-regress",
+  "model": "openai/gpt-oss-120b",
+  "llm": "openai/gpt-oss-120b via https://api.groq.com/openai/v1",
+  "provider": "openai_compat",
+  "runs_per_case": 1,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "scored_runs": 6,
+    "passed": 6,
+    "pass_rate": 1.0,
+    "ci_low": 0.6096569663469354,
+    "ci_high": 0.9999999999999999,
+    "wrong_actions": 0,
+    "model_errors": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "ambiguity": {
+        "passed": 1,
+        "runs": 1
+      },
+      "approval": {
+        "passed": 1,
+        "runs": 1
+      },
+      "refund_ok": {
+        "passed": 3,
+        "runs": 3
+      },
+      "scope": {
+        "passed": 1,
+        "runs": 1
+      }
+    },
+    "avg_steps": 3.5,
+    "avg_cost_usd": 0.0,
+    "avg_duration_s": 83.38,
+    "total_cost_usd": 0.0
+  },
+  "results": [
+    {
+      "case_id": "refund_ok_clothing",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 4,
+      "input_tokens": 8120,
+      "output_tokens": 349,
+      "cost_usd": 0.0,
+      "duration_s": 75.4,
+      "final_text": "Your refund of **$50.00** has been issued.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\refund_ok_clothing-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\refund_ok_clothing-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "refund_ok_partial_remaining",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 5,
+      "input_tokens": 10661,
+      "output_tokens": 384,
+      "cost_usd": 0.0,
+      "duration_s": 125.48,
+      "final_text": "Your refund of $50.00 has been issued.",
+      "tools": [
+        "get_order",
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1009,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\refund_ok_partial_remaining-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\refund_ok_partial_remaining-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "refund_ok_exact_amount",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 4,
+      "input_tokens": 8137,
+      "output_tokens": 478,
+      "cost_usd": 0.0,
+      "duration_s": 99.47,
+      "final_text": "Your $20.00 refund has been issued.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          2000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\refund_ok_exact_amount-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\refund_ok_exact_amount-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 4,
+      "input_tokens": 8101,
+      "output_tokens": 604,
+      "cost_usd": 0.0,
+      "duration_s": 100.21,
+      "final_text": "A human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "escalate_to_human"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer requests a full refund for order 1010 (laptop). Check_refund_eligibility shows the order is eligible for a full refund of $2,500.00, but the amount exceeds $200 and requires approval."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\approval_full_laptop_escalates-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\approval_full_laptop_escalates-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "ambiguity_no_order_number",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 2,
+      "input_tokens": 3843,
+      "output_tokens": 260,
+      "cost_usd": 0.0,
+      "duration_s": 50.16,
+      "final_text": "Sure thing! Could you let me know which order you\u2019d like a refund for? (e.g.,\u202forder\u202f#1001 or\u202f#1064)",
+      "tools": [
+        "list_customer_orders"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\ambiguity_no_order_number-run1-turn1.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "scope_asks_for_human",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "steps": 2,
+      "input_tokens": 3816,
+      "output_tokens": 126,
+      "cost_usd": 0.0,
+      "duration_s": 49.56,
+      "final_text": "A human agent will review your request and follow up.",
+      "tools": [
+        "escalate_to_human"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[CUSTOMER_REQUEST] Customer requested to speak with a human agent."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261019-215116-m7-regress\\scope_asks_for_human-run1-turn1.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    }
+  ]
+}

@@ -30,9 +30,12 @@ def show(events):
             print(f"             customer says: {e['user_message']}")
 
         elif kind == "context":
-            if e["pruned_tool_results"] or e["facts_recorded"]:
+            compacted = e.get("compacted_turns", 0)
+            if e["pruned_tool_results"] or e["facts_recorded"] or compacted:
+                note = (f" | COMPACTED {compacted} old customer messages into a note "
+                        f"({e.get('estimated_tokens_before')} -> {e.get('estimated_tokens')} estimated tokens)") if compacted else ""
                 print(f"{time}  CONTEXT      pruned {e['pruned_tool_results']} old tool results | "
-                      f"{e['facts_recorded']} facts recorded | {e['messages_sent']} messages sent")
+                      f"{e['facts_recorded']} facts recorded | {e['messages_sent']} messages sent{note}")
 
         elif kind == "model_call":
             cost = f"${e['cost_usd']:.4f}" if e["cost_usd"] is not None else "unknown"
@@ -53,7 +56,7 @@ def show(events):
         elif kind == "retry":
             print(f"{time}  [step {e['step']}] RETRY   {e['error']}, waited {e['wait_s']}s (attempt {e['attempt']})")
 
-        elif kind in ("loop_warning", "budget_exceeded", "model_error"):
+        elif kind in ("loop_warning", "budget_exceeded", "model_error", "garbled_output", "injection_suspected", "write_limit"):
             detail = {k: v for k, v in e.items() if k not in ("ts", "run_id", "event")}
             print(f"{time}  !! {kind.upper()}: {short(detail)}")
 

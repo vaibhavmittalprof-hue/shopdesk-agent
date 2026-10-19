@@ -19,7 +19,8 @@ FILLER = [
     "What is the refund window for clothing?", "Do VIP customers get longer windows?", "Can I talk to a human?",
 ]
 SHORT_STYLE = "Please keep every answer under 25 words, whatever I ask."
-LONG_ANSWER = "Here is a long and rather detailed explanation of that. " * 20           # far more than 25 words
+# Far more than 25 words, and VARIED: one sentence repeated 20 times would (rightly) be rejected by the garbled-reply guard.
+LONG_ANSWER = " ".join(f"Point {i}: here is some different detail number {i} about the policy." for i in range(20))
 
 
 def customer_words(messages):

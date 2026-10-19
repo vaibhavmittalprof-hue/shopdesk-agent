@@ -3,7 +3,7 @@ import json
 import pytest
 
 from shopdesk.agent import loop
-from shopdesk.agent.context import (NOTE_PREFIX, TOOLS_LINE, WORDS_LINE, _read_note, compact_old_turns,
+from shopdesk.agent.context import (NOTE_PREFIX, PER_MESSAGE_OVERHEAD, TOOLS_LINE, WORDS_LINE, _read_note, compact_old_turns,
                                     compact_tokens_from_env, estimate_tokens, is_customer_message,
                                     max_tool_chars_from_env, prune_tool_results, truncate_tool_content)
 from shopdesk.tracing import Tracer
@@ -114,8 +114,18 @@ def test_the_size_estimate_counts_text_tool_requests_tool_results_and_the_system
         {"role": "assistant", "content": [tool_block("a", "get_order", {"order_id": 1001}), text_block("y" * 400)]},
         {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "a", "content": "z" * 400, "is_error": False}]},
     ]
-    assert 300 <= estimate_tokens(messages) <= 320                 # about 1,230 characters, 4 per token
+    characters = 400 + len("get_order") + len(json.dumps({"order_id": 1001})) + 400 + 400
+    assert estimate_tokens(messages) == characters // 4 + 3 * PER_MESSAGE_OVERHEAD      # 4 characters per token, plus each message's overhead
     assert estimate_tokens(messages, system="s" * 400) == estimate_tokens(messages) + 100
+
+
+def test_the_estimate_is_close_to_what_a_real_run_measured():
+    """A real run (your Groq trace): a 20-turn chat of short messages was 878 tokens. Counting characters alone said 585."""
+    messages = []
+    for _ in range(20):
+        messages.append({"role": "user", "content": "I am just looking for something."})
+        messages.append({"role": "assistant", "content": [text_block("Of course, take your time. Let me know when you are ready to proceed with the refund.")]})
+    assert 800 <= estimate_tokens(messages) <= 960
 
 
 def test_a_long_tool_result_is_cut_and_says_how_much_was_removed():
@@ -150,8 +160,8 @@ def run_many(monkeypatch, conn, turns, replies, **kwargs):
     seen = capturing_model(monkeypatch, replies)
     history, state = [], None
     for n in range(turns):
-        result = loop.run_agent(f"customer message {n + 1} " + "padding " * 20, history=history, customer_id=2,
-                                conn=conn, state=state, **kwargs)
+        text = f"customer message {n + 1} " + "padding " * 20 + ("please refund order 1001" if n == 0 else "")
+        result = loop.run_agent(text, history=history, customer_id=2, conn=conn, state=state, **kwargs)
         history, state = result.messages, result.state
     return seen, result
 

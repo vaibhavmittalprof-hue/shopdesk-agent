@@ -4,4 +4,4 @@ venv/
 __pycache__/
 traces/
 *.bak
-.cache/
+.cache/update_guard.py

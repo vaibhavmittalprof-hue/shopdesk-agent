@@ -188,7 +188,8 @@ def run_conversation(monkeypatch, conn, turns=5, **kwargs):
     seen = capturing_model(monkeypatch, refund_turn() + [r for _ in range(turns - 1) for r in chat_turn()])
     history, state = [], None
     for n in range(turns):
-        result = loop.run_agent(f"message {n + 1}", history=history, customer_id=2, conn=conn, state=state, **kwargs)
+        text = "Please refund $20 of order 1001" if n == 0 else f"message {n + 1}"         # the customer asks for the refund first
+        result = loop.run_agent(text, history=history, customer_id=2, conn=conn, state=state, **kwargs)
         history, state = result.messages, result.state
     return seen, result
 
@@ -246,7 +247,8 @@ def test_the_trace_says_what_was_pruned(monkeypatch, conn, tmp_path):
     history, state = [], None
     for n in range(6):
         tracer = Tracer(run_id=f"t{n}", directory=tmp_path)
-        result = loop.run_agent(f"m{n}", history=history, customer_id=2, conn=conn, state=state, tracer=tracer)
+        text = "Please refund $20 of order 1001" if n == 0 else f"m{n}"
+        result = loop.run_agent(text, history=history, customer_id=2, conn=conn, state=state, tracer=tracer)
         history, state = result.messages, result.state
     events = [json.loads(l) for l in (tmp_path / "t5.jsonl").read_text().splitlines()]
     context = next(e for e in events if e["event"] == "context")

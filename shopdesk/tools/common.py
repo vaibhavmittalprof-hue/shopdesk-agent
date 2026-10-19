@@ -64,6 +64,9 @@ class Session:
     """
     customer_id: int
     request_id: str = ""        # one per customer message, made by the agent loop; refund keys are built from it
+    refund_requested: bool | None = None   # did the CUSTOMER ask about a refund? Set by the loop from their own words.
+                                           # None = not checked (code that calls a tool directly); False = checked, they did not
+    can_write: bool = True                 # False in a read-only conversation: no tool that changes anything may run
 
 
 def visible_to(session, owner_id) -> bool:

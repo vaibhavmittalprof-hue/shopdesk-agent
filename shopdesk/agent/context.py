@@ -28,6 +28,7 @@ NOTE_PREFIX = "[Earlier conversation, compacted by the system to save space]"
 DEFAULT_KEEP_TURNS = 3
 DEFAULT_COMPACT_TOKENS = 2500        # compact once the conversation (not counting the fixed prompt) is bigger than this
 DEFAULT_MAX_TOOL_CHARS = 6000        # no single tool result is allowed to be longer than this
+PER_MESSAGE_OVERHEAD = 8             # tokens the chat format adds to every message (measured: +42 per turn really, +29 by characters)
 MAX_WORDS_CHARS = 1000               # of ONE old customer message, the note keeps at most this many characters
 
 
@@ -132,7 +133,11 @@ def prune_tool_results(messages, keep_recent_turns=DEFAULT_KEEP_TURNS):
 
 
 def estimate_tokens(messages, system="") -> int:
-    """A rough size of a conversation in tokens (about 4 characters per token). Good enough to decide WHEN to compact."""
+    """
+    A rough size of a conversation in tokens: about 4 characters per token, plus a little for every message (the chat
+    format adds role markers). Calibrated on a real run, where counting characters alone said 585 tokens for a chat
+    that really was 878, so a compaction trigger of 700 never fired. Good enough to decide WHEN to compact.
+    """
     chars = len(system or "")
     for message in messages:
         content = message.get("content")
@@ -147,7 +152,7 @@ def estimate_tokens(messages, system="") -> int:
                 chars += len(str(_get(block, "name", ""))) + len(json.dumps(_get(block, "input", {}), default=str))
             elif kind == "tool_result":
                 chars += len(str(_get(block, "content", "")))
-    return chars // 4
+    return chars // 4 + PER_MESSAGE_OVERHEAD * len(messages)
 
 
 def truncate_tool_content(content: str, limit):

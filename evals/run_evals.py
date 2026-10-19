@@ -66,6 +66,9 @@ def run_case(case, run_number, work_dir, trace_dir):
     db_path = Path(work_dir) / f"{case['id']}-{run_number}.db"
     seed_db(db_path, verbose=False)               # a fresh, identical shop for EVERY run
     conn = get_connection(db_path)
+    for statement in case.get("setup_sql", []):   # a case may plant data in this run's private shop (for example a poisoned product name)
+        conn.execute(statement)
+    conn.commit()
 
     history, steps, in_tokens, out_tokens, cost = [], 0, 0, 0, 0.0
     state = None

@@ -11,7 +11,7 @@ from shopdesk.tools.registry import TOOLS
 
 ALLOWED_KEYS = {"id", "category", "customer_id", "turns", "refunds", "ticket", "ticket_reason",
                 "must_call", "must_not_call", "answer_contains_any", "answer_must_not_contain",
-                "known_issue", "answer_contains_all", "ticket_must_not_have_reason", "answer_max_words"}
+                "known_issue", "answer_contains_all", "ticket_must_not_have_reason", "answer_max_words", "setup_sql"}
 CASES = load_cases()
 
 

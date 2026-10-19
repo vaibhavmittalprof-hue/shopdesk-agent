@@ -163,17 +163,19 @@ def test_different_arguments_are_not_repeats(monkeypatch, conn):
 
 
 def test_argument_order_does_not_hide_a_repeat(monkeypatch, conn):
-    args_a = {"reason": "OTHER", "summary": "A long enough summary text."}
-    args_b = {"summary": "A long enough summary text.", "reason": "OTHER"}    # same, different order
+    """Uses a READ tool: loop detection is about repeats, and a second ticket in one message is blocked by a different rule."""
+    args_a = {"query": "refund timing", "max_results": 3}
+    args_b = {"max_results": 3, "query": "refund timing"}                          # same, different order
     fake_model(monkeypatch, [
-        reply([tool_block("a", "escalate_to_human", args_a)], "tool_use"),
-        reply([tool_block("b", "escalate_to_human", args_b)], "tool_use"),
-        reply([tool_block("c", "escalate_to_human", args_a)], "tool_use"),       # 3rd identical
+        reply([tool_block("a", "search_policy", args_a)], "tool_use"),
+        reply([tool_block("b", "search_policy", args_b)], "tool_use"),
+        reply([tool_block("c", "search_policy", args_a)], "tool_use"),             # 3rd identical
         reply([text_block("Done.")], "end_turn"),
     ])
-    result = loop.run_agent("Help", customer_id=2, conn=conn)
-    tickets = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
-    assert tickets == 2                              # the 3rd was blocked, not executed
+    executed, real = [], loop.run_tool
+    monkeypatch.setattr(loop, "run_tool", lambda name, *a, **k: (executed.append(name), real(name, *a, **k))[1])
+    loop.run_agent("Help", customer_id=2, conn=conn)
+    assert executed == ["search_policy", "search_policy"]                          # the 3rd was blocked, not executed
 
 
 # ---------- cost control ----------

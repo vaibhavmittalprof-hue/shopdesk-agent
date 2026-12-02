@@ -13,3 +13,6 @@ backup_*/
 update_*.py
 fix_*.py
 !update_cases_m9.py
+
+# saved conversations of the API server
+data/checkpoints.db

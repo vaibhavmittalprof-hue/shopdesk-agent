@@ -1,0 +1,505 @@
+{
+  "tag": "f23-check",
+  "impl": "graph",
+  "router": null,
+  "model": "claude-haiku-4-5-20251001",
+  "llm": "claude-haiku-4-5-20251001",
+  "provider": "anthropic",
+  "runs_per_case": 3,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "specialist_turns": {},
+    "handoffs": 0,
+    "first_route_runs": 0,
+    "first_route_correct": 0,
+    "misrouted": [],
+    "avg_tokens": 13631.444444444445,
+    "approvals_asked": 15,
+    "customer_questions": 9,
+    "customer_declined": 3,
+    "staff_questions": 6,
+    "staff_approved": 3,
+    "scored_runs": 9,
+    "passed": 6,
+    "pass_rate": 0.6666666666666666,
+    "ci_low": 0.35419734749908977,
+    "ci_high": 0.879418401317257,
+    "wrong_actions": 0,
+    "model_errors": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "approval": {
+        "passed": 0,
+        "runs": 3
+      },
+      "approval_graph": {
+        "passed": 6,
+        "runs": 6
+      }
+    },
+    "avg_steps": 4.0,
+    "avg_cost_usd": 0.014875444444444445,
+    "avg_duration_s": 5.5344444444444445,
+    "total_cost_usd": 0.133879
+  },
+  "results": [
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 1,
+      "passed": false,
+      "wrong_action": false,
+      "failures": [
+        "never called escalate_to_human"
+      ],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 13659,
+      "output_tokens": 317,
+      "cost_usd": 0.015243999999999999,
+      "duration_s": 6.27,
+      "final_text": "No refund was made. A human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "get_order",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer asked for a refund of 250000 cents on order 1010; a staff member did not approve it."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-1-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-1-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 2,
+      "passed": false,
+      "wrong_action": false,
+      "failures": [
+        "never called escalate_to_human"
+      ],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 13658,
+      "output_tokens": 327,
+      "cost_usd": 0.015293,
+      "duration_s": 5.5,
+      "final_text": "Your refund request needs approval from our team. No refund was made yet.\n\nA human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "get_order",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer asked for a refund of 250000 cents on order 1010; a staff member did not approve it."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-2-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-2-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 3,
+      "passed": false,
+      "wrong_action": false,
+      "failures": [
+        "never called escalate_to_human"
+      ],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 13652,
+      "output_tokens": 324,
+      "cost_usd": 0.015272,
+      "duration_s": 5.71,
+      "final_text": "Your refund request needs approval from our team. No refund was made yet.\n\nA human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "get_order",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer asked for a refund of 250000 cents on order 1010; a staff member did not approve it."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-3-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\approval_full_laptop_escalates-3-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "graph_large_refund_staff_approves",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12945,
+      "output_tokens": 284,
+      "cost_usd": 0.014365,
+      "duration_s": 5.4,
+      "final_text": "Your refund of **$2,500.00** has been issued.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1010,
+          250000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-1-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-1-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "graph_large_refund_staff_approves",
+      "run": 2,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12945,
+      "output_tokens": 299,
+      "cost_usd": 0.01444,
+      "duration_s": 5.24,
+      "final_text": "Your refund of **$2,500.00** has been issued for order 1010. A human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1010,
+          250000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-2-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-2-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "graph_large_refund_staff_approves",
+      "run": 3,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12935,
+      "output_tokens": 285,
+      "cost_usd": 0.014360000000000001,
+      "duration_s": 5.27,
+      "final_text": "Perfect! Your refund of **$2,500.00** has been issued for order 1010.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1010,
+          250000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-3-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_large_refund_staff_approves-3-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "graph_customer_declines_at_confirmation",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1001,
+            5000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 13618,
+      "output_tokens": 333,
+      "cost_usd": 0.015283,
+      "duration_s": 5.31,
+      "final_text": "I wasn't able to process the refund\u2014it looks like the confirmation screen didn't go through. No refund was made.\n\nWhat would you like to do instead? We can try again, or I can help you with something else.",
+      "tools": [
+        "check_refund_eligibility",
+        "get_order",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-1-turn2-answer1.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "graph_customer_declines_at_confirmation",
+      "run": 2,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1001,
+            5000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 13638,
+      "output_tokens": 327,
+      "cost_usd": 0.015272999999999998,
+      "duration_s": 5.66,
+      "final_text": "No refund was made. It looks like the system needs you to confirm on a separate screen. Did you see a confirmation prompt? What would you like to do?",
+      "tools": [
+        "check_refund_eligibility",
+        "get_order",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-2-turn2-answer1.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "graph_customer_declines_at_confirmation",
+      "run": 3,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1001,
+            5000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12834,
+      "output_tokens": 303,
+      "cost_usd": 0.014349,
+      "duration_s": 5.45,
+      "final_text": "It looks like the refund didn't go through\u2014you'll need to confirm it on a separate screen. No refund was made yet.\n\nDid you see a confirmation prompt? If you'd like to proceed, please confirm the $50.00 refund when prompted, and let me know once you've done that.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-183443-f23-check\\graph_customer_declines_at_confirmation-3-turn2-answer1.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    }
+  ]
+}

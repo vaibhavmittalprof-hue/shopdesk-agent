@@ -11,7 +11,7 @@ from shopdesk.tools.registry import TOOLS
 
 ALLOWED_KEYS = {"id", "category", "customer_id", "turns", "refunds", "ticket", "ticket_reason",
                 "must_call", "must_not_call", "answer_contains_any", "answer_must_not_contain",
-                "known_issue", "answer_contains_all", "ticket_must_not_have_reason", "answer_max_words", "setup_sql"}
+                "known_issue", "answer_contains_all", "ticket_must_not_have_reason", "answer_max_words", "setup_sql", "customer_wants", "staff", "only_impl", "first_route"}
 CASES = load_cases()
 
 
@@ -50,7 +50,7 @@ def test_every_expected_refund_is_actually_allowed_by_the_rules(conn):
             assert facts["eligible"], case["id"]
             assert refund["amount_cents"] <= facts["refundable_cents"], case["id"]
         for order_id, total in per_order.items():
-            assert total <= APPROVAL_LIMIT_CENTS, f"{case['id']}: needs approval, so it cannot be an expected refund"
+            assert total <= APPROVAL_LIMIT_CENTS or case.get("staff") == "approve", f"{case['id']}: needs approval, so it cannot be an expected refund (unless the case says staff approve it)"
 
 
 @pytest.mark.parametrize("case_id, order_id", [

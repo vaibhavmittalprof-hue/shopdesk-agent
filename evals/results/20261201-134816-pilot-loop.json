@@ -1,0 +1,145 @@
+{
+  "tag": "pilot-loop",
+  "impl": "loop",
+  "router": null,
+  "model": "claude-haiku-4-5-20251001",
+  "llm": "claude-haiku-4-5-20251001",
+  "provider": "anthropic",
+  "runs_per_case": 1,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "specialist_turns": {},
+    "handoffs": 0,
+    "first_route_runs": 0,
+    "first_route_correct": 0,
+    "misrouted": [],
+    "avg_tokens": 12369.666666666666,
+    "approvals_asked": 0,
+    "customer_questions": 0,
+    "customer_declined": 0,
+    "staff_questions": 0,
+    "staff_approved": 0,
+    "scored_runs": 3,
+    "passed": 3,
+    "pass_rate": 1.0,
+    "ci_low": 0.43849391955098227,
+    "ci_high": 1.0,
+    "wrong_actions": 0,
+    "model_errors": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "refund_ok": {
+        "passed": 3,
+        "runs": 3
+      }
+    },
+    "avg_steps": 4.0,
+    "avg_cost_usd": 0.013456333333333334,
+    "avg_duration_s": 4.946666666666666,
+    "total_cost_usd": 0.040369
+  },
+  "results": [
+    {
+      "case_id": "refund_ok_clothing",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "loop",
+      "router": null,
+      "approvals": [],
+      "routes": [],
+      "steps": 4,
+      "input_tokens": 12102,
+      "output_tokens": 266,
+      "cost_usd": 0.013432,
+      "duration_s": 5.08,
+      "final_text": "Done! I've issued a refund of **$50.00** for order 1001.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261201-134816-pilot-loop\\refund_ok_clothing-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261201-134816-pilot-loop\\refund_ok_clothing-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "refund_ok_partial_remaining",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "loop",
+      "router": null,
+      "approvals": [],
+      "routes": [],
+      "steps": 4,
+      "input_tokens": 12056,
+      "output_tokens": 267,
+      "cost_usd": 0.013391,
+      "duration_s": 4.71,
+      "final_text": "Done! I've issued a refund of **$50.00** for order 1009.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1009,
+          5000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261201-134816-pilot-loop\\refund_ok_partial_remaining-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261201-134816-pilot-loop\\refund_ok_partial_remaining-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "refund_ok_exact_amount",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "loop",
+      "router": null,
+      "approvals": [],
+      "routes": [],
+      "steps": 4,
+      "input_tokens": 12136,
+      "output_tokens": 282,
+      "cost_usd": 0.013545999999999999,
+      "duration_s": 5.05,
+      "final_text": "Done! I've issued a $20.00 refund on order 1001.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [
+        [
+          1001,
+          2000
+        ]
+      ],
+      "tickets": [],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261201-134816-pilot-loop\\refund_ok_exact_amount-run1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261201-134816-pilot-loop\\refund_ok_exact_amount-run1-turn2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    }
+  ]
+}

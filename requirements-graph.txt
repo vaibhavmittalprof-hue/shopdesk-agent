@@ -1,0 +1,6 @@
+# The extra packages the graph version of the agent needs (Module 8).
+# Install with:   pip install -r requirements-graph.txt
+# These are the exact versions the code was tested with.
+langgraph==1.2.16
+langgraph-checkpoint==4.3.0
+langgraph-checkpoint-sqlite==3.1.2

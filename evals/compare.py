@@ -26,7 +26,10 @@ def pass_counts(data):
 
 def label(data):
     """A short description of what produced a results file (older files only know the model name)."""
-    return f"{data.get('tag', '?')} ({data.get('llm') or data.get('model') or 'unknown model'})"
+    impl = f", {data['impl']} agent" if data.get("impl") else ""
+    if data.get("router"):
+        impl = f", {data['impl']} agent, {data['router']} router"
+    return f"{data.get('tag', '?')} ({data.get('llm') or data.get('model') or 'unknown model'}{impl})"
 
 
 def totals(data, case_ids):

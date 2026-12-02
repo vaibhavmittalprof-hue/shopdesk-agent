@@ -191,7 +191,7 @@ def _refund_payload(db, row, already_processed: bool) -> dict:
     }
 
 
-def _issue(db, args, now, session=None, key=None) -> dict:
+def _issue(db, args, now, session=None, key=None, dry_run=False) -> dict:
     # ---- 0. Is this the signed-in customer's order? (checked FIRST: before anything about the order is revealed) ----
     owner = db.execute("SELECT customer_id FROM orders WHERE id = ?", (args.order_id,)).fetchone()
     if owner is None or not visible_to(session, owner["customer_id"]):
@@ -231,19 +231,36 @@ def _issue(db, args, now, session=None, key=None) -> dict:
             "Ask the customer to confirm a smaller amount.",
         )
 
+    # ---- 2b. When the customer must confirm, THIS tool enforces it: no confirmation of this exact order and amount, no refund.
+    #          (A dry run skips this check: it is how the approval step finds out whether there is anything to confirm.) ----
+    if (not dry_run and session is not None and session.confirmation_required
+            and session.confirmed != (args.order_id, args.amount_cents)):
+        return err(
+            "CONFIRMATION_REQUIRED",
+            "The customer has not confirmed this exact refund, so it was not made.",
+            "Do not retry. Tell the customer the refund needs their confirmation of the exact amount.",
+        )
+
     # ---- 3. Does it need a human? The limit applies to the TOTAL refunded on the order,
     #         so splitting one big refund into several small ones cannot get around it. ----
     already_refunded = db.execute(
         "SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ?",
         (args.order_id,),
     ).fetchone()[0]
-    if already_refunded + args.amount_cents > APPROVAL_LIMIT_CENTS:
+    over_the_limit = already_refunded + args.amount_cents > APPROVAL_LIMIT_CENTS
+    approved_by_staff = session is not None and session.staff_approved == (args.order_id, args.amount_cents)
+    if over_the_limit and not approved_by_staff and not dry_run:
         return err(
             "APPROVAL_REQUIRED",
             f"Refunds above {dollars(APPROVAL_LIMIT_CENTS)} in total on one order need human approval.",
             "Do not retry and do not try other amounts. Call escalate_to_human with reason "
             "REFUND_NEEDS_APPROVAL and tell the customer a human agent will follow up.",
         )
+
+    if dry_run:                  # every check passed; stop here and write nothing. (Above the limit it says so instead of refusing.)
+        return ok({"dry_run": True, "already_processed": False, "order_id": args.order_id,
+                   "amount_cents": args.amount_cents, "refundable_cents": facts["refundable_cents"],
+                   "needs_staff_approval": over_the_limit and not approved_by_staff, "already_refunded_cents": already_refunded})
 
     # ---- 4. All checks passed: record the refund ----
     cursor = db.execute(
@@ -260,7 +277,7 @@ def _issue(db, args, now, session=None, key=None) -> dict:
     return ok(_refund_payload(db, row, already_processed=False))
 
 
-def issue_refund(raw_args: dict, conn=None, now=None, session=None) -> dict:
+def issue_refund(raw_args: dict, conn=None, now=None, session=None, dry_run=False) -> dict:
     args, error = parse_args(_IssueRefundInternal, raw_args)
     if error:
         return error
@@ -283,11 +300,11 @@ def issue_refund(raw_args: dict, conn=None, now=None, session=None) -> dict:
         # with another refund. Assumes no transaction is already open on this connection.
         db.execute("BEGIN IMMEDIATE")
         try:
-            result = _issue(db, args, now, session, key)
+            result = _issue(db, args, now, session, key, dry_run)
         except Exception:
             db.rollback()
             raise
-        if result["ok"] and not result["data"]["already_processed"]:
+        if result["ok"] and not result["data"]["already_processed"] and not dry_run:
             db.commit()          # a new refund: save it
         else:
             db.rollback()        # nothing to save: release the lock

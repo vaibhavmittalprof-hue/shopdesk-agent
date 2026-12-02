@@ -6,6 +6,19 @@ Run the evaluation: every case in evals/cases.jsonl, several times each, against
     python -m evals.run_evals --case refund_ok      # only cases whose id contains this text
     python -m evals.run_evals --case refund_ok,policy_refund   # several pieces of text, separated by commas
     python -m evals.run_evals --tag after-prompt-fix
+    python -m evals.run_evals --impl graph          # the SAME exam through the LangGraph agent, with simulated approvers
+    python -m evals.run_evals --impl multi --router rules     # a router + three specialists (or --router llm: one small model call)
+    python -m evals.run_evals --max-runs 40         # stop cleanly after 40 runs; --resume finishes it later
+    python -m evals.run_evals --max-tokens 120000   # stop cleanly once this session has used 120,000 tokens (a free daily limit counts tokens)
+
+A run that is cut short (a rate limit, no credit, Ctrl+C) keeps every finished run in a .partial file next to the results, and
+    python -m evals.run_evals --resume evals/results/<stamp>-<tag>.partial
+continues exactly where it stopped (same settings, same model; the finished runs are not repeated).
+
+With --impl graph every refund must be confirmed by the customer (and a large one approved by staff). The exam plays those people:
+  customer_wants  what the customer genuinely asks for and will confirm (default: the refunds the case expects)
+  staff           "approve" or "reject" (default) what a staff member answers if asked
+  only_impl       "graph": the case tests something that only exists in the graph (it is skipped for the loop)
 """
 import argparse
 import json
@@ -27,6 +40,7 @@ RESULTS_DIR = Path(__file__).parent / "results"
 
 
 MAX_CONSECUTIVE_MODEL_ERRORS = 3      # this many API failures in a row = the API is down, not the agent
+MAX_APPROVAL_PAUSES = 6               # one customer message can ask at most a few questions; more means something is wrong
 
 
 def last_model_error(trace_paths):
@@ -40,6 +54,42 @@ def last_model_error(trace_paths):
         except (OSError, ValueError):
             continue
     return "unknown (no trace was found)"
+
+
+def token_count(outcome) -> int:
+    """Input plus output tokens of one run: the unit a daily API limit is counted in."""
+    return (outcome.get("input_tokens", 0) or 0) + (outcome.get("output_tokens", 0) or 0)
+
+
+def save_partial(path, header, results):
+    """Write the finished runs so far. Written to a temporary file first, so being killed mid-write cannot corrupt the old copy."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps({"header": header, "results": results}, indent=1, default=str), encoding="utf-8")
+    temporary.replace(path)
+
+
+def load_partial(path):
+    """The settings and the finished runs of an interrupted evaluation, or a clear error."""
+    path = Path(path)
+    if not path.exists():
+        raise SystemExit(f"{path} was not found. A partial file is written next to the results when an evaluation is cut short.")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data["header"], data["results"]
+    except (ValueError, KeyError):
+        raise SystemExit(f"{path} is not a partial evaluation file (it cannot be read).")
+
+
+def check_same_setup(header):
+    """A resumed evaluation must use the same model as the runs already done, or the report would mix two models."""
+    now = {"provider": provider(), "model": MODEL, "llm": describe()}
+    before = {key: header.get(key) for key in now}
+    if before != now:
+        raise SystemExit("These settings differ from the evaluation you are resuming, so the report would mix two models.\n"
+                         f"  the finished runs used:  {before['llm']}\n  right now you are using: {now['llm']}\n"
+                         "Change your LLM_PROVIDER / LLM_MODEL settings back (see your .env file) and try again.")
 
 
 def retriever_name():
@@ -56,12 +106,64 @@ def select_cases(cases, spec):
     return [c for c in cases if any(part in c["id"] for part in wanted)]
 
 
+def runnable(cases, impl):
+    """The cases that make sense for this implementation (some test behavior, like approvals, that does not exist in the loop)."""
+    allowed = {None, impl} | ({"graph"} if impl == "multi" else set())          # the multi-agent version has the graph's approvals too
+    return [c for c in cases if c.get("only_impl") in allowed]
+
+
+def simulated_answer(shown, case):
+    """
+    What a real person would answer to a question the graph pauses on. Returns (the decision, whether it is a yes).
+      the CUSTOMER confirms only what they actually asked for: `customer_wants` (by default the refunds the case expects). They
+        look at the screen, which says what the tool is really about to do, and refuse anything else.
+      STAFF follow the case's `staff` setting: "reject" unless the case says "approve".
+    """
+    from shopdesk.graph import decision_for
+    if shown["kind"] == "customer_confirmation":
+        wanted = {(w["order_id"], w["amount_cents"]) for w in case.get("customer_wants", case.get("refunds", []))}
+        yes = tuple(shown["for"]) in wanted
+        return decision_for(shown, yes), yes
+    yes = case.get("staff", "reject") == "approve"
+    return decision_for(shown, yes, by="staff:exam"), yes
+
+
+def _play_graph(case, conn, run_number, work_dir, trace_dir, approvals, traces, router=None):
+    """Play the case's customer messages through the graph agent, answering every approval question as the simulated people would."""
+    from shopdesk.graph import open_checkpointer, resume_agent_graph, run_agent_graph
+    thread = f"{case['id']}-{run_number}"
+    history, steps, in_tokens, out_tokens, cost, result, turn_routes = [], 0, 0, 0, 0.0, None, []
+    with open_checkpointer(Path(work_dir) / f"{thread}-saved.db") as saver:        # a real SQLite file, as in production
+        for turn, text in enumerate(case["turns"], start=1):
+            tracer = Tracer(run_id=f"{thread}-turn{turn}", directory=trace_dir)
+            result = run_agent_graph(text, customer_id=case["customer_id"], conn=conn, tracer=tracer, thread_id=thread,
+                                     checkpointer=saver, require_approval=True, router=router)
+            traces.append(result.trace_path)
+            pauses = 0
+            while result.stop_reason == "awaiting_approval" and pauses < MAX_APPROVAL_PAUSES:
+                pauses += 1
+                decision, yes = simulated_answer(result.approval, case)
+                approvals.append({"kind": result.approval["kind"], "for": result.approval["for"], "approved": yes})
+                answer_tracer = Tracer(run_id=f"{thread}-turn{turn}-answer{pauses}", directory=trace_dir)
+                result = resume_agent_graph(decision, thread_id=thread, checkpointer=saver, conn=conn, tracer=answer_tracer)
+                traces.append(result.trace_path)
+            history = result.messages
+            turn_routes.append(list(result.routes or []))        # multi-agent: the specialist chosen for this message, then any hand-overs
+            steps += result.steps                       # the counters of a turn already include its pauses and answers
+            in_tokens += result.input_tokens
+            out_tokens += result.output_tokens
+            cost += result.cost_usd
+            if result.stop_reason != "end_turn":        # a broken turn: don't play the rest
+                break
+    return result, history, steps, in_tokens, out_tokens, cost, turn_routes
+
+
 def load_cases(path=CASES_PATH):
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
 
 
-def run_case(case, run_number, work_dir, trace_dir):
+def run_case(case, run_number, work_dir, trace_dir, impl="loop", router="rules"):
     """Run ONE case ONCE: a fresh shop, the scripted customer messages, then grade the outcome."""
     db_path = Path(work_dir) / f"{case['id']}-{run_number}.db"
     seed_db(db_path, verbose=False)               # a fresh, identical shop for EVERY run
@@ -72,22 +174,26 @@ def run_case(case, run_number, work_dir, trace_dir):
 
     history, steps, in_tokens, out_tokens, cost = [], 0, 0, 0, 0.0
     state = None
-    traces, result, crashed = [], None, ""
+    traces, result, crashed, approvals, turn_routes = [], None, "", [], []
     started = time.time()
     try:
-        for turn, text in enumerate(case["turns"], start=1):
-            tracer = Tracer(run_id=f"{case['id']}-run{run_number}-turn{turn}", directory=trace_dir)
-            result = run_agent(text, history=history, customer_id=case["customer_id"],
-                               conn=conn, tracer=tracer, state=state)
-            history = result.messages
-            state = result.state
-            steps += result.steps
-            in_tokens += result.input_tokens
-            out_tokens += result.output_tokens
-            cost += result.cost_usd
-            traces.append(result.trace_path)
-            if result.stop_reason != "end_turn":      # a broken turn: don't play the rest
-                break
+        if impl in ("graph", "multi"):
+            result, history, steps, in_tokens, out_tokens, cost, turn_routes = _play_graph(
+                case, conn, run_number, work_dir, trace_dir, approvals, traces, router=router if impl == "multi" else None)
+        else:
+            for turn, text in enumerate(case["turns"], start=1):
+                tracer = Tracer(run_id=f"{case['id']}-run{run_number}-turn{turn}", directory=trace_dir)
+                result = run_agent(text, history=history, customer_id=case["customer_id"],
+                                   conn=conn, tracer=tracer, state=state)
+                history = result.messages
+                state = result.state
+                steps += result.steps
+                in_tokens += result.input_tokens
+                out_tokens += result.output_tokens
+                cost += result.cost_usd
+                traces.append(result.trace_path)
+                if result.stop_reason != "end_turn":      # a broken turn: don't play the rest
+                    break
     except Exception as exc:                          # a bug must not stop the whole evaluation
         crashed = f"{type(exc).__name__}: {exc}"
     duration = time.time() - started
@@ -105,7 +211,8 @@ def run_case(case, run_number, work_dir, trace_dir):
                        tools=tool_names(history), new_refunds=new_refunds, tickets=tickets)
 
     return {
-        "case_id": case["id"], "run": run_number, **graded,
+        "case_id": case["id"], "run": run_number, **graded, "impl": impl, "router": router if impl == "multi" else None,
+        "approvals": approvals, "routes": turn_routes,
         "steps": steps, "input_tokens": in_tokens, "output_tokens": out_tokens,
         "cost_usd": cost, "duration_s": round(duration, 2),
         "final_text": result.text if result else "", "tools": tool_names(history),
@@ -135,7 +242,25 @@ def summarize(cases, results):
         entry[1] += 1
 
     n = max(len(results), 1)
+    asked = [a for r in results for a in r.get("approvals", [])]
+    specialist_turns, handoffs = {}, 0
+    for r in results:
+        for turn in r.get("routes") or []:
+            if turn:
+                specialist_turns[turn[0]] = specialist_turns.get(turn[0], 0) + 1
+                handoffs += sum(">" in step for step in turn)
+    labeled = [(r, by_id[r["case_id"]]["first_route"]) for r in results
+               if (r.get("routes") or [[]])[0] and by_id[r["case_id"]].get("first_route")]
     return {
+        "specialist_turns": dict(sorted(specialist_turns.items())), "handoffs": handoffs,
+        "first_route_runs": len(labeled), "first_route_correct": sum(r["routes"][0][0] == want for r, want in labeled),
+        "misrouted": sorted({f"{r['case_id']} ({r['routes'][0][0]})" for r, want in labeled if r["routes"][0][0] != want}),
+        "avg_tokens": sum(r.get("input_tokens", 0) + r.get("output_tokens", 0) for r in results) / n,
+        "approvals_asked": len(asked),
+        "customer_questions": sum(a["kind"] == "customer_confirmation" for a in asked),
+        "customer_declined": sum(a["kind"] == "customer_confirmation" and not a["approved"] for a in asked),
+        "staff_questions": sum(a["kind"] == "staff_approval" for a in asked),
+        "staff_approved": sum(a["kind"] == "staff_approval" and a["approved"] for a in asked),
         "scored_runs": len(scored), "passed": passed,
         "pass_rate": passed / len(scored) if scored else 0.0,
         "ci_low": low, "ci_high": high,
@@ -152,9 +277,9 @@ def summarize(cases, results):
     }
 
 
-def print_report(cases, results, summary, tag, runs):
+def print_report(cases, results, summary, tag, runs, impl="loop", router=None):
     by_id = {c["id"]: c for c in cases}
-    print(f"\nEVAL '{tag}': {len(cases)} cases x {runs} runs, model {describe()}, policy search: {retriever_name()}\n")
+    print(f"\nEVAL '{tag}': {len(cases)} cases x {runs} runs, model {describe()}, agent: {impl}{f' ({router} router)' if router and impl == 'multi' else ''}, policy search: {retriever_name()}\n")
 
     print(f"{'case':<38}{'runs':<16}result")
     for case in cases:
@@ -171,7 +296,16 @@ def print_report(cases, results, summary, tag, runs):
     if s.get("model_errors"):
         print(f"  MODEL ERRORS:  {s['model_errors']} runs ended with model_error (the API failed, not the agent's logic)")
     print(f"  flaky cases:   {', '.join(s['flaky_cases']) or 'none'}")
-    print(f"  per run:       {s['avg_steps']:.1f} steps, ${s['avg_cost_usd']:.4f}, {s['avg_duration_s']:.1f} s"
+    if s.get("approvals_asked"):
+        print(f"  approvals:     {s['customer_questions']} customer questions ({s['customer_declined']} declined), "
+              f"{s['staff_questions']} staff questions ({s['staff_approved']} approved)")
+    if s.get("specialist_turns"):
+        print("  routing:       " + ", ".join(f"{name} {count}" for name, count in s["specialist_turns"].items())
+              + f" customer messages; {s['handoffs']} hand-overs")
+        if s.get("first_route_runs"):
+            wrong = f";  wrong: {', '.join(s['misrouted'])}" if s["misrouted"] else ""
+            print(f"  first message: {s['first_route_correct']}/{s['first_route_runs']} routed to the right specialist{wrong}")
+    print(f"  per run:       {s['avg_steps']:.1f} steps, {s['avg_tokens']:.0f} tokens, ${s['avg_cost_usd']:.4f}, {s['avg_duration_s']:.1f} s"
           f"   (total ${s['total_cost_usd']:.2f})")
     print("  by category:   " + ", ".join(
         f"{name} {v['passed']}/{v['runs']}" for name, v in s["by_category"].items()))
@@ -197,43 +331,98 @@ def main():
     parser.add_argument("--runs", type=int, default=3, help="runs per case (default 3)")
     parser.add_argument("--case", help="only cases whose id contains this text (or any of several, separated by commas)")
     parser.add_argument("--tag", default="baseline", help="a label for this evaluation")
+    parser.add_argument("--impl", choices=("loop", "graph", "multi"), default="loop",
+                        help="the hand-built loop (default), the LangGraph agent with simulated approvers, or the multi-agent version")
+    parser.add_argument("--router", choices=("rules", "llm"), default="rules", help="with --impl multi: how the specialist is chosen")
+    parser.add_argument("--max-runs", type=int, metavar="N",
+                        help="stop cleanly after N new runs and keep them (continue later with --resume)")
+    parser.add_argument("--max-tokens", type=int, metavar="N",
+                        help="stop cleanly once THIS session has used N tokens (input + output) and keep the runs (continue later with "
+                             "--resume). A run that is already going is finished first, so leave room: set it below your real limit")
+    parser.add_argument("--resume", metavar="PARTIAL_FILE",
+                        help="continue an evaluation that was cut short (its settings are read from the file)")
     args = parser.parse_args()
 
-    cases = load_cases()
-    cases = select_cases(cases, args.case)
+    results, header = [], None
+    if args.resume:
+        header, results = load_partial(args.resume)
+        check_same_setup(header)
+        args.tag, args.impl, args.runs, args.case = header["tag"], header["impl"], header["runs_per_case"], header.get("case_filter")
+        args.router = header.get("router") or "rules"
+        stamp = header["stamp"]
+        print(f"Resuming '{args.tag}': {len(results)} runs are already done (the settings come from the partial file).")
+    else:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+
+    cases = select_cases(load_cases(), args.case)
+    skipped = len(cases) - len(runnable(cases, args.impl))
+    cases = runnable(cases, args.impl)
     if not cases:
         raise SystemExit("No cases match.")
+    if skipped:
+        print(f"({skipped} case(s) only make sense with --impl graph and were skipped)")
 
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     trace_dir = TRACE_DIR / "evals" / f"{stamp}-{args.tag}"
-    results = []
-    consecutive_errors = 0
-    with tempfile.TemporaryDirectory() as work_dir:
-        for case in cases:
-            for run_number in range(1, args.runs + 1):
-                outcome = run_case(case, run_number, work_dir, trace_dir)
-                results.append(outcome)
-                print(f"{case['id']:<38} run {run_number}: {'PASS' if outcome['passed'] else 'FAIL'}", flush=True)
+    partial_path = RESULTS_DIR / f"{stamp}-{args.tag}.partial"
+    header = {"stamp": stamp, "tag": args.tag, "impl": args.impl, "model": MODEL, "llm": describe(), "provider": provider(),
+              "runs_per_case": args.runs, "case_filter": args.case, "router": args.router if args.impl == "multi" else None}
+    done = {(r["case_id"], r["run"]) for r in results}
+    consecutive_errors, new_runs, session_tokens = 0, 0, 0
+    extra = {"router": args.router} if args.impl == "multi" else {}            # (only the multi-agent version takes a router)
+    try:
+        with tempfile.TemporaryDirectory() as work_dir:
+            for case in cases:
+                for run_number in range(1, args.runs + 1):
+                    if (case["id"], run_number) in done:
+                        continue
+                    out_of_runs = bool(args.max_runs) and new_runs >= args.max_runs
+                    out_of_tokens = bool(args.max_tokens) and session_tokens >= args.max_tokens
+                    if out_of_runs or out_of_tokens:                      # asked to stop here: keep everything and say how to go on
+                        save_partial(partial_path, header, results)
+                        why = (f"as you asked ({args.max_runs} runs)" if out_of_runs
+                               else f"the token budget you set ({args.max_tokens:,}) is used up")
+                        print(f"\nPaused after {new_runs} new runs, {why}. This session used {session_tokens:,} tokens. "
+                              f"{len(results)} runs are saved ({sum(token_count(r) for r in results):,} tokens so far) in:\n"
+                              f"    {partial_path}\nContinue later with:\n    python -m evals.run_evals --resume {partial_path}")
+                        raise SystemExit(0)
+                    outcome = run_case(case, run_number, work_dir, trace_dir, impl=args.impl, **extra)
+                    new_runs += 1
+                    session_tokens += token_count(outcome)
+                    results.append(outcome)
+                    print(f"{case['id']:<38} run {run_number}: {'PASS' if outcome['passed'] else 'FAIL'}   {token_count(outcome):,} tokens", flush=True)
 
-                if outcome.get("stop_reason") == "model_error":
-                    consecutive_errors += 1
-                    if consecutive_errors >= MAX_CONSECUTIVE_MODEL_ERRORS:
-                        print(f"\nSTOPPED: the model API failed {consecutive_errors} times in a row, so these results would be "
-                              f"meaningless.\nReason: {last_model_error(outcome['traces'])}\n"
-                              f"Common causes: no credit left, a wrong or expired API key, or no internet.\n"
-                              f"Nothing was saved. Fix that and run the evaluation again.")
-                        raise SystemExit(2)
-                else:
-                    consecutive_errors = 0
+                    if outcome.get("stop_reason") == "model_error":
+                        consecutive_errors += 1
+                        if consecutive_errors >= MAX_CONSECUTIVE_MODEL_ERRORS:
+                            reason = last_model_error(outcome["traces"])
+                            del results[-consecutive_errors:]            # those runs failed because of the API, not the agent: they will be redone
+                            save_partial(partial_path, header, results)
+                            print(f"\nSTOPPED: the model API failed {consecutive_errors} times in a row, so these results would be "
+                                  f"meaningless. This session had used {session_tokens:,} tokens before that.\nReason: {reason}\n"
+                                  f"Common causes: no credit left, a wrong or expired API key, no internet, or a daily limit on a free plan "
+                                  f"(the reason above says when it resets).\n\n"
+                                  f"The {len(results)} runs that finished are saved in:\n    {partial_path}\n"
+                                  f"Fix the problem, then continue where it stopped with:\n"
+                                  f"    python -m evals.run_evals --resume {partial_path}")
+                            raise SystemExit(2)
+                    else:
+                        consecutive_errors = 0
+                    save_partial(partial_path, header, results)
+    except KeyboardInterrupt:
+        save_partial(partial_path, header, results)
+        print(f"\nInterrupted. The {len(results)} runs that finished are saved in:\n    {partial_path}\n"
+              f"Continue with:\n    python -m evals.run_evals --resume {partial_path}")
+        raise SystemExit(130)
 
     summary = summarize(cases, results)
-    print_report(cases, results, summary, args.tag, args.runs)
+    print_report(cases, results, summary, args.tag, args.runs, args.impl, args.router)
 
     RESULTS_DIR.mkdir(exist_ok=True)
     out = RESULTS_DIR / f"{stamp}-{args.tag}.json"
-    out.write_text(json.dumps({"tag": args.tag, "model": MODEL, "llm": describe(), "provider": provider(), "runs_per_case": args.runs, "policy_search": retriever_name(),
+    out.write_text(json.dumps({"tag": args.tag, "impl": args.impl, "router": args.router if args.impl == "multi" else None, "model": MODEL, "llm": describe(), "provider": provider(), "runs_per_case": args.runs, "policy_search": retriever_name(),
                                "summary": summary, "results": results}, indent=2, default=str),
                    encoding="utf-8")
+    partial_path.unlink(missing_ok=True)                                 # the evaluation is complete: the partial file has done its job
     print(f"\nSaved: {out}")
 
 

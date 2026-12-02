@@ -1,4 +1,23 @@
-def build_system_prompt(customer_id=None, state=None) -> str:
+def approval_rules() -> list:
+    """
+    Added to the prompt ONLY when every refund is confirmed on a separate screen and large ones are approved by staff (the graph's
+    approval mode). Without it the model follows the older rule in the tool's description ("hand large refunds to a human") and
+    escalates BEFORE trying, so the staff-approval step is never reached.
+    """
+    from shopdesk.policy import APPROVAL_LIMIT_CENTS
+    limit = f"${APPROVAL_LIMIT_CENTS / 100:.2f}"
+    return [
+        "APPROVALS IN THIS CONVERSATION (these replace the usual hand-over of large refunds):",
+        "- The customer confirms every refund on a separate screen, and the system asks a staff member to approve any refund that "
+        f"takes an order above {limit} in total. You do not escalate large refunds yourself.",
+        "- So once the customer has clearly confirmed a refund, call issue_refund, even if check_refund_eligibility says it needs "
+        "approval and even if the amount is large. Do not call escalate_to_human first for that reason.",
+        "- If issue_refund returns DECLINED_BY_CUSTOMER, tell the customer no refund was made and ask what they would like instead.",
+        "- If issue_refund returns DECLINED_BY_STAFF or APPROVAL_REQUIRED, call escalate_to_human with reason REFUND_NEEDS_APPROVAL.",
+    ]
+
+
+def build_system_prompt(customer_id=None, state=None, approvals=False) -> str:
     lines = [
         "You are ShopDesk's customer-support assistant for an online shop.",
         "",
@@ -49,6 +68,8 @@ def build_system_prompt(customer_id=None, state=None) -> str:
         "an agent has already been assigned.",
         "- Keep answers short and friendly.",
     ]
+    if approvals:
+        lines += [""] + approval_rules()
     if customer_id is not None:
         lines += ["", "The customer is already signed in. Your tools can only see THIS customer's own orders and "
                       "tickets, and you never need to ask for or pass a customer id. If an order is not found, say so "

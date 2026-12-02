@@ -5,3 +5,11 @@ __pycache__/
 traces/
 *.bak
 .cache/update_guard.py
+
+# one-off installers, backups, caches
+backup_*/
+.cache/
+*.bak*
+update_*.py
+fix_*.py
+!update_cases_m9.py

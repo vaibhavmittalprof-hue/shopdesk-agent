@@ -69,7 +69,8 @@ def grade(case, *, final_text, stop_reason, tools, new_refunds, tickets):
 
     # --- Which tools it used (the path it took) ---
     for name in case.get("must_call", []):
-        if name not in tools:
+        ran_in_code = name == "escalate_to_human" and bool(tickets)   # a ticket can only come from that tool, even when our code made it
+        if name not in tools and not ran_in_code:
             failures.append(f"never called {name}")
     for name in case.get("must_not_call", []):
         if name in tools:

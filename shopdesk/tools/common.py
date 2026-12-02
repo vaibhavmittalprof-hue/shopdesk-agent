@@ -67,6 +67,9 @@ class Session:
     refund_requested: bool | None = None   # did the CUSTOMER ask about a refund? Set by the loop from their own words.
                                            # None = not checked (code that calls a tool directly); False = checked, they did not
     can_write: bool = True                 # False in a read-only conversation: no tool that changes anything may run
+    confirmation_required: bool = False    # True when the CUSTOMER must say yes to the exact amount before any refund is made
+    confirmed: tuple | None = None         # (order_id, amount_cents) the customer said yes to, put here by the graph's approval step
+    staff_approved: tuple | None = None    # (order_id, amount_cents) a STAFF member approved above the refund limit; lifts ONLY that limit
 
 
 def visible_to(session, owner_id) -> bool:

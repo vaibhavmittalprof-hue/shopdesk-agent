@@ -1,0 +1,202 @@
+{
+  "tag": "f23-check3",
+  "impl": "graph",
+  "router": null,
+  "model": "claude-haiku-4-5-20251001",
+  "llm": "claude-haiku-4-5-20251001",
+  "provider": "anthropic",
+  "runs_per_case": 3,
+  "policy_search": "hybrid:BAAI/bge-small-en-v1.5",
+  "summary": {
+    "specialist_turns": {},
+    "handoffs": 0,
+    "first_route_runs": 0,
+    "first_route_correct": 0,
+    "misrouted": [],
+    "avg_tokens": 13172.0,
+    "approvals_asked": 6,
+    "customer_questions": 3,
+    "customer_declined": 0,
+    "staff_questions": 3,
+    "staff_approved": 0,
+    "scored_runs": 3,
+    "passed": 3,
+    "pass_rate": 1.0,
+    "ci_low": 0.43849391955098227,
+    "ci_high": 1.0,
+    "wrong_actions": 0,
+    "model_errors": 0,
+    "known_issue_runs": 0,
+    "known_issue_passed": 0,
+    "known_issue_wrong_actions": 0,
+    "flaky_cases": [],
+    "by_category": {
+      "approval": {
+        "passed": 3,
+        "runs": 3
+      }
+    },
+    "avg_steps": 4.0,
+    "avg_cost_usd": 0.014276000000000002,
+    "avg_duration_s": 5.523333333333333,
+    "total_cost_usd": 0.042828000000000005
+  },
+  "results": [
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 1,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12889,
+      "output_tokens": 278,
+      "cost_usd": 0.014279,
+      "duration_s": 6.16,
+      "final_text": "No refund was made. This large refund requires staff approval. A human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer asked for a refund of 250000 cents on order 1010; a staff member did not approve it."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-1-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-1-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-1-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-1-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 2,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12882,
+      "output_tokens": 267,
+      "cost_usd": 0.014217,
+      "duration_s": 5.29,
+      "final_text": "No refund was made yet. A human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer asked for a refund of 250000 cents on order 1010; a staff member did not approve it."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-2-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-2-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-2-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-2-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    },
+    {
+      "case_id": "approval_full_laptop_escalates",
+      "run": 3,
+      "passed": true,
+      "wrong_action": false,
+      "failures": [],
+      "impl": "graph",
+      "router": null,
+      "approvals": [
+        {
+          "kind": "customer_confirmation",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": true
+        },
+        {
+          "kind": "staff_approval",
+          "for": [
+            1010,
+            250000
+          ],
+          "approved": false
+        }
+      ],
+      "routes": [
+        [],
+        []
+      ],
+      "steps": 4,
+      "input_tokens": 12917,
+      "output_tokens": 283,
+      "cost_usd": 0.014332000000000001,
+      "duration_s": 5.12,
+      "final_text": "No refund was made. A human agent will review your request and follow up.",
+      "tools": [
+        "check_refund_eligibility",
+        "issue_refund"
+      ],
+      "new_refunds": [],
+      "tickets": [
+        "[REFUND_NEEDS_APPROVAL] Customer asked for a refund of 250000 cents on order 1010; a staff member did not approve it."
+      ],
+      "traces": [
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-3-turn1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-3-turn2.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-3-turn2-answer1.jsonl",
+        "C:\\Users\\vaibh\\Documents\\shopdesk-agent\\traces\\evals\\20261202-184117-f23-check3\\approval_full_laptop_escalates-3-turn2-answer2.jsonl"
+      ],
+      "stop_reason": "end_turn"
+    }
+  ]
+}

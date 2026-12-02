@@ -33,13 +33,17 @@ def test_each_run_records_how_it_ended(monkeypatch, tmp_path):
     assert run_case(CASES["ambiguity_no_order_number"], 1, tmp_path, tmp_path / "t")["stop_reason"] == "end_turn"
 
 
-def test_the_evaluation_stops_when_the_api_keeps_failing_and_saves_nothing(monkeypatch, tmp_path, capsys):
-    start(monkeypatch, tmp_path, [outcome(stop_reason="model_error", passed=False)] * 5)
+def test_the_evaluation_stops_when_the_api_keeps_failing_and_keeps_what_it_finished(monkeypatch, tmp_path, capsys):
+    start(monkeypatch, tmp_path, [outcome()] + [outcome(stop_reason="model_error", passed=False)] * 5)
+    monkeypatch.setattr("sys.argv", ["run_evals", "--runs", "2", "--case", "info_", "--tag", "t"])      # enough runs for one good + three failures
     with pytest.raises(SystemExit) as stopped:
         run_evals.main()
     assert stopped.value.code == 2
-    assert "STOPPED" in capsys.readouterr().out
-    assert not (tmp_path / "results").exists()
+    out = capsys.readouterr().out
+    assert "STOPPED" in out and "--resume" in out and "1 runs that finished are saved" in out
+    assert not list((tmp_path / "results").glob("*.json"))                       # no finished report: the evaluation is not complete
+    (partial,) = (tmp_path / "results").glob("*.partial")
+    assert len(json.loads(partial.read_text())["results"]) == 1                  # the three runs that failed because of the API were dropped
 
 
 def test_two_failures_in_a_row_do_not_stop_it(monkeypatch, tmp_path):
